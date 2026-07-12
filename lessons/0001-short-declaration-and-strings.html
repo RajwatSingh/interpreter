@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 1 · := and Backtick Strings</title>
+<style>
+  :root {
+    --ink: #2b2b28;
+    --paper: #fdfcf8;
+    --faint: #6b6a63;
+    --rule: #e3e0d6;
+    --accent: #7c3f2e;
+    --code-bg: #f4f1e8;
+    --good: #2f6b40;
+    --bad: #9a3b2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.6;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    font-size: 18px;
+  }
+  header { margin-bottom: 2.5rem; }
+  .kicker {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+  h1 {
+    font-size: 1.9rem;
+    line-height: 1.2;
+    margin: 0 0 0.4rem;
+    font-weight: 600;
+  }
+  .sub { color: var(--faint); font-style: italic; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin: 2.6rem 0 0.6rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--rule);
+    font-weight: 600;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+    font-size: 0.86em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem;
+    overflow-x: auto;
+    font-size: 0.9rem;
+    border-radius: 0 4px 4px 0;
+  }
+  pre code { background: none; padding: 0; }
+  .anno {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    color: var(--faint);
+  }
+  .callout {
+    background: #f9f6ee;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.9rem 1.2rem;
+    margin: 1.4rem 0;
+    font-size: 0.94rem;
+  }
+  .callout strong { color: var(--accent); }
+  a { color: var(--accent); }
+  sup a { text-decoration: none; }
+  .quiz {
+    margin: 1.2rem 0 2rem;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 1.2rem 1.4rem;
+    background: #fbf9f3;
+  }
+  .quiz p.q { font-weight: 600; margin-top: 0; }
+  .opt {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 0.6rem 0.9rem;
+    margin: 0.45rem 0;
+    font-family: inherit;
+    font-size: 0.95rem;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt:hover { background: #f2eee4; }
+  .opt.correct { border-color: var(--good); background: #eaf3ec; color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: #f7ece9; color: var(--bad); }
+  .fb { font-size: 0.9rem; margin-top: 0.6rem; min-height: 1.2em; }
+  .fb.correct { color: var(--good); }
+  .fb.wrong { color: var(--bad); }
+  footer {
+    margin-top: 3rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.9rem;
+    color: var(--faint);
+  }
+  .refs { font-size: 0.82rem; }
+  .refs li { margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Go · Lesson 1 · Writing an Interpreter in Go</div>
+  <h1>Your first line of Go</h1>
+  <p class="sub">Three ideas hiding in <code>input := `=+(){},;`</code></p>
+</header>
+
+<p>This exact line opens the very first lexer test in the book. It looks tiny, but it packs three separate pieces of Go. Once you can read it, you can read most variable-setup lines in the whole book.</p>
+
+<pre><code>input := `=+(){},;`
+<span class="anno">└─┬─┘ │  └────┬────┘</span>
+<span class="anno">  │   │       └── the string data (raw string)</span>
+<span class="anno">  │   └────────── short declaration operator</span>
+<span class="anno">  └────────────── the new variable's name</span></code></pre>
+
+<h2>1 · The <code>:=</code> operator</h2>
+<p>This is Go's <em>short variable declaration</em>. It does two jobs at once: it <strong>creates</strong> a new variable and <strong>gives it a value</strong> — and Go figures out the type for you from the value on the right.<sup><a href="#r1">[1]</a></sup> So <code>input</code> becomes a <code>string</code> without you ever writing the word "string".</p>
+
+<p>It's shorthand. These two lines mean the same thing:</p>
+<pre><code>input := `=+(){},;`   <span class="anno">// short form — type inferred</span>
+var input = `=+(){},;` <span class="anno">// long form — same result</span></code></pre>
+
+<div class="callout">
+<strong>One rule to remember:</strong> <code>:=</code> only works <em>inside a function</em>. At the top level of a file (package scope) you must use <code>var</code>, <code>const</code>, or <code>func</code> instead.<sup><a href="#r1">[1]</a></sup> That's why you'll see <code>:=</code> everywhere inside the book's test functions, but never floating at the top of a file.
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q1. What does <code>input := "text"</code> do?</p>
+  <button class="opt">Declares a variable, inferring type</button>
+  <button class="opt">Requires an explicitly stated type</button>
+  <button class="opt">Only works at package level</button>
+  <button class="opt">Creates a constant, not variable</button>
+  <div class="fb"></div>
+</div>
+
+<h2>2 · The backticks <code>` `</code></h2>
+<p>Go has two ways to write a string. The book uses both, and mixing them up causes real confusion later.</p>
+
+<pre><code>"=+(){},;"   <span class="anno">// double quotes → interpreted string</span>
+`=+(){},;`   <span class="anno">// backticks     → raw string</span></code></pre>
+
+<p>In a <strong>raw string</strong> (backticks), every character is taken literally — backslashes have no special meaning, and the text can even span multiple lines.<sup><a href="#r2">[2]</a></sup> In an <strong>interpreted string</strong> (double quotes), escape sequences are processed, so <code>\n</code> becomes a real newline and <code>\t</code> a tab.<sup><a href="#r2">[2]</a></sup></p>
+
+<p>The difference in one example:</p>
+<pre><code>"a\nb"   <span class="anno">// two lines: a, then b  (\n is a newline)</span>
+`a\nb`   <span class="anno">// four characters: a \ n b  (literal)</span></code></pre>
+
+<div class="callout">
+<strong>Why the book uses backticks here:</strong> the test input is a blob of raw source code full of symbols. Backticks let the author drop those symbols in verbatim without worrying whether any of them mean something special to Go. For multi-line program snippets later in the book, backticks also let the code span several lines cleanly.
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q2. Inside a backtick (raw) string, what is true?</p>
+  <button class="opt">Backslash escapes are not processed</button>
+  <button class="opt">Backslash escapes become newlines automatically</button>
+  <button class="opt">The string cannot span lines</button>
+  <button class="opt">Only single characters are allowed</button>
+  <div class="fb"></div>
+</div>
+
+<h2>3 · What this line means in the book</h2>
+<p>Put together: <code>input</code> is a string holding the little chunk of "source code" that the lexer is about to read one character at a time and turn into tokens — <code>=</code> becomes an <em>ASSIGN</em> token, <code>+</code> a <em>PLUS</em>, <code>(</code> an <em>LPAREN</em>, and so on. The whole first chapter is about writing the code that walks across this string.</p>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q3. In the test, what is <code>input</code>?</p>
+  <button class="opt">The source code being tokenized</button>
+  <button class="opt">The list of finished tokens</button>
+  <button class="opt">A function that reads files</button>
+  <button class="opt">The name of the lexer</button>
+  <div class="fb"></div>
+</div>
+
+<h2>The win</h2>
+<p>You can now read any <code>name := value</code> line in the book — you know it's declaring a new variable with an inferred type — and you can tell a raw string from an interpreted one at a glance. That covers a huge share of the setup lines you'll meet in Chapter 1.</p>
+
+<footer>
+  <p><strong>Read next (primary source):</strong> the “Basics → Variables” and “Constants” pages of the official <a href="https://go.dev/tour/basics/8" target="_blank">Tour of Go</a> — short, runnable, and shows <code>:=</code> in context.</p>
+  <p><strong>Ask me anything.</strong> I'm your teacher for this book — if a piece of a later snippet is unclear, or you want to know <em>why</em> Go does something a certain way, just paste it in. No question is too small.</p>
+  <ul class="refs">
+    <li id="r1">[1] Go Language Specification, “Short variable declarations may appear only inside functions.” <a href="https://go.dev/ref/spec#Short_variable_declarations" target="_blank">go.dev/ref/spec</a></li>
+    <li id="r2">[2] Go Language Specification, on raw string literals: backslashes have no special meaning and the string may contain newlines. <a href="https://go.dev/ref/spec#String_literals" target="_blank">go.dev/ref/spec</a></li>
+  </ul>
+</footer>
+
+<script>
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = parseInt(quiz.getAttribute('data-answer'), 10);
+    var opts = quiz.querySelectorAll('.opt');
+    var fb = quiz.querySelector('.fb');
+    opts.forEach(function (opt, i) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.disabled = true; });
+        if (i === answer) {
+          opt.classList.add('correct');
+          fb.textContent = 'Correct.';
+          fb.className = 'fb correct';
+        } else {
+          opt.classList.add('wrong');
+          opts[answer].classList.add('correct');
+          fb.textContent = 'Not quite — the right answer is highlighted.';
+          fb.className = 'fb wrong';
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>

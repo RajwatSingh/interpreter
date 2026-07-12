@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 5 · &amp; and Pointers to Structs</title>
+<style>
+  :root {
+    --ink: #2b2b28; --paper: #fdfcf8; --faint: #6b6a63; --rule: #e3e0d6;
+    --accent: #7c3f2e; --code-bg: #f4f1e8; --good: #2f6b40; --bad: #9a3b2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.6; max-width: 720px; margin: 0 auto;
+    padding: 3rem 1.5rem 5rem; font-size: 18px;
+  }
+  header { margin-bottom: 2.5rem; }
+  .kicker {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 0.6rem;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.4rem; font-weight: 600; }
+  .sub { color: var(--faint); font-style: italic; margin-top: 0; }
+  .prev { font-size: 0.82rem; color: var(--faint); margin-top: 0.4rem; }
+  h2 {
+    font-size: 1.25rem; margin: 2.6rem 0 0.6rem; padding-top: 1.4rem;
+    border-top: 1px solid var(--rule); font-weight: 600;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    background: var(--code-bg); padding: 0.1em 0.35em;
+    border-radius: 3px; font-size: 0.86em;
+  }
+  pre {
+    background: var(--code-bg); border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.88rem;
+    border-radius: 0 4px 4px 0; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .anno { color: var(--faint); }
+  .good-c { color: var(--good); }
+  .callout {
+    background: #f9f6ee; border: 1px solid var(--rule); border-radius: 6px;
+    padding: 0.9rem 1.2rem; margin: 1.4rem 0; font-size: 0.94rem;
+  }
+  .callout strong { color: var(--accent); }
+  a { color: var(--accent); }
+  sup a { text-decoration: none; }
+  .quiz {
+    margin: 1.2rem 0 2rem; border: 1px solid var(--rule);
+    border-radius: 8px; padding: 1.2rem 1.4rem; background: #fbf9f3;
+  }
+  .quiz p.q { font-weight: 600; margin-top: 0; }
+  .opt {
+    display: block; width: 100%; text-align: left; background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 5px;
+    padding: 0.6rem 0.9rem; margin: 0.45rem 0; font-family: inherit;
+    font-size: 0.95rem; color: var(--ink); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt:hover { background: #f2eee4; }
+  .opt.correct { border-color: var(--good); background: #eaf3ec; color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: #f7ece9; color: var(--bad); }
+  .fb { font-size: 0.9rem; margin-top: 0.6rem; min-height: 1.2em; }
+  .fb.correct { color: var(--good); }
+  .fb.wrong { color: var(--bad); }
+  footer {
+    margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule);
+    font-size: 0.9rem; color: var(--faint);
+  }
+  .refs { font-size: 0.82rem; }
+  .refs li { margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Go · Lesson 5 · Writing an Interpreter in Go</div>
+  <h1>The <code>&amp;</code> that makes a pointer</h1>
+  <p class="sub"><code>l := &amp;Lexer{...}</code> — building a struct and pointing at it</p>
+  <p class="prev">Pays off <a href="0004-methods-pointer-receivers.html">Lesson 4</a> (pointer receivers). Recognise <code>:=</code> from Lesson 1 and <code>{...}</code> from Lesson 2.</p>
+</header>
+
+<p>Three pieces, two of them already familiar:</p>
+
+<pre><code>l := &amp;Lexer{input: input}
+│  │  │  └──────┬───────┘
+│  │  │        └── composite literal — build a Lexer  (Lesson 2)
+│  │  └─────────── the NEW piece: &amp;, the address-of operator
+│  └────────────── short declaration :=                (Lesson 1)
+└───────────────── the new variable l</code></pre>
+
+<h2>What a pointer is, in one breath</h2>
+<p>A value in Go lives somewhere in memory, at an address. A <strong>pointer</strong> is a value that holds that address — it doesn't contain the data, it tells you <em>where</em> the data is.<sup><a href="#r1">[1]</a></sup> Two operators go with it:</p>
+
+<pre><code>x := 20
+p := &amp;x      <span class="anno">// &amp; = "address of x"    → p is a pointer to x</span>
+*p           <span class="anno">// * = "value at p"      → back to 20</span></code></pre>
+
+<p>So <code>&amp;</code> takes a value and gives you a pointer <em>to</em> it. Its type gains a star: the address of a <code>Lexer</code> has type <code>*Lexer</code>.<sup><a href="#r1">[1]</a></sup></p>
+
+<h2>Putting <code>&amp;</code> in front of a struct literal</h2>
+<p>You <em>could</em> build the lexer in two steps — make the value, then take its address:</p>
+
+<pre><code>tmp := Lexer{input: input}   <span class="anno">// a Lexer value</span>
+l := &amp;tmp                    <span class="anno">// a pointer to it, type *Lexer</span></code></pre>
+
+<p>But Go lets you do both at once by writing <code>&amp;</code> directly before the literal.<sup><a href="#r2">[2]</a></sup> That's the idiom in the book — no throwaway variable:</p>
+
+<pre><code>l := &amp;Lexer{input: input}    <span class="anno">// build a Lexer AND take its address</span>
+                             <span class="anno">// l has type *Lexer</span></code></pre>
+
+<div class="callout">
+<strong>Value vs. pointer, one star apart:</strong><br>
+<code>Lexer{...}</code> → a <code>Lexer</code> <em>value</em> (copyable).<br>
+<code>&amp;Lexer{...}</code> → a <code>*Lexer</code> <em>pointer</em> to a Lexer.<sup><a href="#r3">[3]</a></sup><br>
+The <code>&amp;</code> is the whole difference.
+</div>
+
+<h2>Why the constructor wants a pointer</h2>
+<p>Remember from Lesson 4: the lexer's methods have <em>pointer</em> receivers — <code>func (l *Lexer) readChar()</code> — because they mutate the lexer as it walks the input. For those methods to all update <em>one shared lexer</em>, you need a pointer to hand around. So <code>New</code> builds exactly that:</p>
+
+<pre><code>func New(input string) *Lexer {
+    l := &amp;Lexer{input: input}   <span class="anno">// a *Lexer</span>
+    l.readChar()                <span class="anno">// prime the first character</span>
+    return l                    <span class="anno">// hand back the pointer</span>
+}</code></pre>
+
+<p>The pieces snap together: the constructor returns <code>*Lexer</code>, the methods receive <code>*Lexer</code>, and everyone shares the same lexer in memory.</p>
+
+<div class="callout">
+<strong>Handy surprise:</strong> even though <code>l</code> is a pointer, you still write <code>l.input</code> and <code>l.ch</code> — <em>not</em> <code>(*l).input</code>. Go automatically dereferences a struct pointer when you use the dot, so a <code>*Lexer</code> feels just like a plain <code>Lexer</code> to use.<sup><a href="#r3">[3]</a></sup>
+</div>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q1. What does <code>&amp;</code> do in <code>&amp;Lexer{...}</code>?</p>
+  <button class="opt">Gives a pointer to it</button>
+  <button class="opt">Copies the whole struct value</button>
+  <button class="opt">Deletes the struct from memory</button>
+  <button class="opt">Renames the Lexer type here</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q2. In <code>l := &amp;Lexer{...}</code>, the type of <code>l</code> is…</p>
+  <button class="opt">A pointer of type *Lexer</button>
+  <button class="opt">A plain Lexer value copy</button>
+  <button class="opt">A string holding the input</button>
+  <button class="opt">A slice of Lexer structs</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q3. Why does <code>New</code> build a pointer?</p>
+  <button class="opt">So methods share one lexer</button>
+  <button class="opt">Because pointers cannot be copied</button>
+  <button class="opt">To make a read-only lexer</button>
+  <button class="opt">Pointers always run much faster</button>
+  <div class="fb"></div>
+</div>
+
+<h2>The win</h2>
+<p>You can now read <code>&amp;Lexer{...}</code> as "make a Lexer and hand me a pointer to it," and you understand <em>why</em> the book does it: so the pointer-receiver methods all operate on one shared lexer. The same <code>&amp;Thing{...}</code> pattern shows up for the parser, AST nodes, and more — you'll recognise it every time now.</p>
+
+<footer>
+  <p><strong>Read next (primary source):</strong> the Tour of Go <a href="https://go.dev/tour/moretypes/1" target="_blank">Pointers</a> page, then <a href="https://go.dev/tour/moretypes/4" target="_blank">Struct pointers</a> (which shows the automatic dot-dereference).</p>
+  <p><strong>Ask me anything.</strong> Natural next snippet: the <code>Lexer</code> struct definition (the fields <code>input</code>, <code>position</code>, <code>ch</code> that this pointer carries), or the <code>if l.readPosition >= len(l.input)</code> logic inside <code>readChar</code>. Paste whatever's next.</p>
+  <ul class="refs">
+    <li id="r1">[1] A pointer stores a memory address; <code>&amp;</code> is the address-of operator, <code>*</code> dereferences. <a href="https://notes.kodekloud.com/docs/Golang/Pointers/Address-and-Dereference-Operator/page" target="_blank">KodeKloud, Address &amp; Dereference</a>.</li>
+    <li id="r2">[2] Go permits taking the address of a composite literal directly, e.g. <code>&amp;T{...}</code>. <a href="https://groups.google.com/g/golang-nuts/c/GDXFDJgKKSs" target="_blank">golang-nuts discussion</a>.</li>
+    <li id="r3">[3] <code>T{}</code> makes a value, <code>&amp;T{}</code> a pointer; Go auto-dereferences struct pointers on field access (<code>u.Name</code> = <code>(*u).Name</code>). <a href="https://www.geeksforgeeks.org/pointer-to-a-struct-in-golang/" target="_blank">GeeksforGeeks, Pointer to a Struct</a>.</li>
+  </ul>
+</footer>
+
+<script>
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = parseInt(quiz.getAttribute('data-answer'), 10);
+    var opts = quiz.querySelectorAll('.opt');
+    var fb = quiz.querySelector('.fb');
+    opts.forEach(function (opt, i) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.disabled = true; });
+        if (i === answer) {
+          opt.classList.add('correct');
+          fb.textContent = 'Correct.';
+          fb.className = 'fb correct';
+        } else {
+          opt.classList.add('wrong');
+          opts[answer].classList.add('correct');
+          fb.textContent = 'Not quite — the right answer is highlighted.';
+          fb.className = 'fb wrong';
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>

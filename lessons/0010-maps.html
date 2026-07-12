@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 10 · Maps</title>
+<style>
+  :root {
+    --ink: #2b2b28; --paper: #fdfcf8; --faint: #6b6a63; --rule: #e3e0d6;
+    --accent: #7c3f2e; --code-bg: #f4f1e8; --good: #2f6b40; --bad: #9a3b2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.6; max-width: 720px; margin: 0 auto;
+    padding: 3rem 1.5rem 5rem; font-size: 18px;
+  }
+  header { margin-bottom: 2.5rem; }
+  .kicker {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 0.6rem;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.4rem; font-weight: 600; }
+  .sub { color: var(--faint); font-style: italic; margin-top: 0; }
+  .prev { font-size: 0.82rem; color: var(--faint); margin-top: 0.4rem; }
+  h2 {
+    font-size: 1.25rem; margin: 2.6rem 0 0.6rem; padding-top: 1.4rem;
+    border-top: 1px solid var(--rule); font-weight: 600;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    background: var(--code-bg); padding: 0.1em 0.35em;
+    border-radius: 3px; font-size: 0.86em;
+  }
+  pre {
+    background: var(--code-bg); border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.88rem;
+    border-radius: 0 4px 4px 0; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  pre.good { border-left-color: var(--good); }
+  pre.bad { border-left-color: var(--bad); }
+  .anno { color: var(--faint); }
+  .good-c { color: var(--good); }
+  .bad-c { color: var(--bad); }
+  .callout {
+    background: #f9f6ee; border: 1px solid var(--rule); border-radius: 6px;
+    padding: 0.9rem 1.2rem; margin: 1.4rem 0; font-size: 0.94rem;
+  }
+  .callout strong { color: var(--accent); }
+  a { color: var(--accent); }
+  sup a { text-decoration: none; }
+  .quiz {
+    margin: 1.2rem 0 2rem; border: 1px solid var(--rule);
+    border-radius: 8px; padding: 1.2rem 1.4rem; background: #fbf9f3;
+  }
+  .quiz p.q { font-weight: 600; margin-top: 0; }
+  .opt {
+    display: block; width: 100%; text-align: left; background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 5px;
+    padding: 0.6rem 0.9rem; margin: 0.45rem 0; font-family: inherit;
+    font-size: 0.95rem; color: var(--ink); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt:hover { background: #f2eee4; }
+  .opt.correct { border-color: var(--good); background: #eaf3ec; color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: #f7ece9; color: var(--bad); }
+  .fb { font-size: 0.9rem; margin-top: 0.6rem; min-height: 1.2em; }
+  .fb.correct { color: var(--good); }
+  .fb.wrong { color: var(--bad); }
+  footer {
+    margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule);
+    font-size: 0.9rem; color: var(--faint);
+  }
+  .refs { font-size: 0.82rem; }
+  .refs li { margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Go · Lesson 10 · Writing an Interpreter in Go</div>
+  <h1>The keyword lookup table</h1>
+  <p class="sub"><code>map[string]TokenType</code> — Go's key-value dictionary</p>
+  <p class="prev">Uses <code>var</code> (<a href="0006-var-zero-values.html">Lesson 6</a>), composite literals (<a href="0002-structs-slices-table-tests.html">Lesson 2</a>), and the comma rule from <a href="0007-semicolon-insertion-braces.html">Lesson 7</a>.</p>
+</header>
+
+<p>Here's the book's real version, filled in:</p>
+
+<pre><code>var keywords = map[string]TokenType{
+    "fn":  FUNCTION,
+    "let": LET,
+}</code></pre>
+
+<p>This builds a <strong>map</strong> — a table that pairs each keyword string with its token type, so the lexer can ask "is this word a reserved keyword?" in one fast lookup. Three parts:</p>
+
+<h2>1 · The map type: <code>map[string]TokenType</code></h2>
+<p>A map is Go's built-in dictionary (hash table): it stores <em>key → value</em> pairs and finds a value by its key very fast.<sup><a href="#r1">[1]</a></sup> The type is written <code>map[KeyType]ValueType</code>:</p>
+
+<pre><code>map[string]TokenType
+    └──┬─┘ └───┬────┘
+     keys are   values are
+     strings    TokenTypes</code></pre>
+
+<p>So this map's keys are strings (<code>"fn"</code>, <code>"let"</code>) and its values are <code>TokenType</code>s (<code>FUNCTION</code>, <code>LET</code>).</p>
+
+<h2>2 · The map literal: <code>{ "fn": FUNCTION, … }</code></h2>
+<p>The braces build the map's contents as <code>key: value</code> pairs separated by commas.<sup><a href="#r1">[1]</a></sup> Each key must be unique. It's the same composite-literal idea as slices and structs (Lesson 2), just with <code>key: value</code> entries.</p>
+
+<div class="callout">
+<strong>Your transcription fix:</strong> in a multi-line literal, <em>every</em> entry needs a trailing comma — including the last one before the closing <code>}</code>. That's not decoration: it's the Lesson 7 semicolon rule again. Without the comma, Go inserts a semicolon after <code>FUNCTION</code> and the literal breaks.<sup><a href="#r2">[2]</a></sup></p>
+</div>
+
+<h2>3 · <code>var keywords = …</code> at package level</h2>
+<p>This lives outside any function, at the top of the <code>token</code> package — a single shared table. Two quick notes: at package level you must use <code>var</code> (the <code>:=</code> short form only works inside functions, from Lesson 1), and here it's the <code>var name = value</code> form, so the type is inferred from the literal — no need to repeat <code>map[string]TokenType</code>.</p>
+
+<h2>Reading from it — and the "comma ok" idiom</h2>
+<p>Looking up a key is just <code>keywords["fn"]</code>, which gives <code>FUNCTION</code>. But there's a catch that Go handles elegantly: reading a key that <em>isn't</em> in the map doesn't error — it returns the value type's <strong>zero value</strong> (Lesson 6).<sup><a href="#r3">[3]</a></sup> That's ambiguous, so Go lets you ask for a second result:</p>
+
+<pre class="good"><code>tok, ok := keywords["fn"]    <span class="anno">// tok = FUNCTION, ok = true</span>
+tok, ok := keywords["xyzzy"] <span class="anno">// tok = "" (zero value), ok = false</span></code></pre>
+
+<p>The second value, <code>ok</code>, is a bool: <em>true</em> if the key was present, <em>false</em> if not.<sup><a href="#r3">[3]</a></sup> This is the famous <strong>comma-ok idiom</strong>, and it's exactly what the book's <code>LookupIdent</code> uses next to decide whether a word is a keyword (like <code>fn</code>) or a plain identifier (like <code>myVariable</code>).</p>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q1. What does <code>map[string]TokenType</code> describe?</p>
+  <button class="opt">Keys are strings, values TokenTypes</button>
+  <button class="opt">A list of ordered strings</button>
+  <button class="opt">Two separate unrelated variables here</button>
+  <button class="opt">A function taking string arguments</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q2. What does <code>keywords["fn"]</code> give back?</p>
+  <button class="opt">Its value, the FUNCTION type</button>
+  <button class="opt">The position of that key</button>
+  <button class="opt">A brand new empty map</button>
+  <button class="opt">The number of stored keys</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q3. Reading a key that's missing returns…</p>
+  <button class="opt">The value type's zero value</button>
+  <button class="opt">A runtime error every time</button>
+  <button class="opt">The last inserted map value</button>
+  <button class="opt">A random existing key instead</button>
+  <div class="fb"></div>
+</div>
+
+<h2>The win</h2>
+<p>You can now read <code>map[K]V{…}</code> as "a lookup table from K to V," build one with a literal, and read from it — including the comma-ok form that tells you whether a key was really there. Maps round out Go's three core built-in collections you've now met: <em>arrays/slices</em> (ordered lists, Lesson 2) and <em>maps</em> (key-value tables). They power symbol tables, environments, and caches all through the rest of the book.</p>
+
+<footer>
+  <p><strong>Read next (primary source):</strong> the Tour of Go <a href="https://go.dev/tour/moretypes/19" target="_blank">Maps</a> pages, and the blog post <a href="https://go.dev/blog/maps" target="_blank">Go maps in action</a> for depth. The comma-ok pattern is covered well at <a href="https://go.dev/doc/effective_go#maps" target="_blank">Effective Go — Maps</a>.</p>
+  <p><strong>Ask me anything.</strong> The <code>LookupIdent</code> function that reads this map is the natural next snippet — it puts the comma-ok idiom to work. Paste it when you reach it.</p>
+  <ul class="refs">
+    <li id="r1">[1] A map is Go's hash-table type, written <code>map[keyType]valueType</code>, built with composite-literal <code>key: value</code> syntax. <a href="https://thedeveloperblog.com/map-go" target="_blank">Golang Map Examples</a>.</li>
+    <li id="r2">[2] Each entry (including the last, on its own line) must end with a comma, or you get a compiler error. <a href="https://www.callicoder.com/golang-maps/" target="_blank">CalliCoder, Golang Maps</a>.</li>
+    <li id="r3">[3] A missing key returns the value type's zero value; the two-result form <code>v, ok := m[k]</code> reports presence via <code>ok</code>. <a href="https://algomaster.io/learn/go/comma-ok-idiom" target="_blank">The Comma-ok Idiom</a>.</li>
+  </ul>
+</footer>
+
+<script>
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = parseInt(quiz.getAttribute('data-answer'), 10);
+    var opts = quiz.querySelectorAll('.opt');
+    var fb = quiz.querySelector('.fb');
+    opts.forEach(function (opt, i) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.disabled = true; });
+        if (i === answer) {
+          opt.classList.add('correct');
+          fb.textContent = 'Correct.';
+          fb.className = 'fb correct';
+        } else {
+          opt.classList.add('wrong');
+          opts[answer].classList.add('correct');
+          fb.textContent = 'Not quite — the right answer is highlighted.';
+          fb.className = 'fb wrong';
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>

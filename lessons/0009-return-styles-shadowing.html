@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 9 · Return Styles & Shadowing</title>
+<style>
+  :root {
+    --ink: #2b2b28; --paper: #fdfcf8; --faint: #6b6a63; --rule: #e3e0d6;
+    --accent: #7c3f2e; --code-bg: #f4f1e8; --good: #2f6b40; --bad: #9a3b2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.6; max-width: 720px; margin: 0 auto;
+    padding: 3rem 1.5rem 5rem; font-size: 18px;
+  }
+  header { margin-bottom: 2.5rem; }
+  .kicker {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 0.6rem;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.4rem; font-weight: 600; }
+  .sub { color: var(--faint); font-style: italic; margin-top: 0; }
+  .prev { font-size: 0.82rem; color: var(--faint); margin-top: 0.4rem; }
+  h2 {
+    font-size: 1.25rem; margin: 2.6rem 0 0.6rem; padding-top: 1.4rem;
+    border-top: 1px solid var(--rule); font-weight: 600;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    background: var(--code-bg); padding: 0.1em 0.35em;
+    border-radius: 3px; font-size: 0.86em;
+  }
+  pre {
+    background: var(--code-bg); border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.88rem;
+    border-radius: 0 4px 4px 0; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  pre.bad { border-left-color: var(--bad); }
+  pre.good { border-left-color: var(--good); }
+  .anno { color: var(--faint); }
+  .good-c { color: var(--good); }
+  .bad-c { color: var(--bad); }
+  .callout {
+    background: #f9f6ee; border: 1px solid var(--rule); border-radius: 6px;
+    padding: 0.9rem 1.2rem; margin: 1.4rem 0; font-size: 0.94rem;
+  }
+  .callout strong { color: var(--accent); }
+  a { color: var(--accent); }
+  sup a { text-decoration: none; }
+  .quiz {
+    margin: 1.2rem 0 2rem; border: 1px solid var(--rule);
+    border-radius: 8px; padding: 1.2rem 1.4rem; background: #fbf9f3;
+  }
+  .quiz p.q { font-weight: 600; margin-top: 0; }
+  .opt {
+    display: block; width: 100%; text-align: left; background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 5px;
+    padding: 0.6rem 0.9rem; margin: 0.45rem 0; font-family: inherit;
+    font-size: 0.95rem; color: var(--ink); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt:hover { background: #f2eee4; }
+  .opt.correct { border-color: var(--good); background: #eaf3ec; color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: #f7ece9; color: var(--bad); }
+  .fb { font-size: 0.9rem; margin-top: 0.6rem; min-height: 1.2em; }
+  .fb.correct { color: var(--good); }
+  .fb.wrong { color: var(--bad); }
+  footer {
+    margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule);
+    font-size: 0.9rem; color: var(--faint);
+  }
+  .refs { font-size: 0.82rem; }
+  .refs li { margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Go · Lesson 9 · Writing an Interpreter in Go</div>
+  <h1>Two ways to return — one hidden trap</h1>
+  <p class="sub">Declare-then-return vs. return-directly, and why the name matters</p>
+  <p class="prev">Leans on packages (<a href="0008-packages.html">Lesson 8</a>) and <code>:=</code> (<a href="0001-short-declaration-and-strings.html">Lesson 1</a>).</p>
+</header>
+
+<p>You asked whether these are the same:</p>
+
+<pre><code>tok := token.Token{...}     <span class="anno">// declare, then...</span>
+return tok                  <span class="anno">// ...return it</span></code></pre>
+<pre><code>return token.Token{...}     <span class="anno">// return directly</span></code></pre>
+
+<p>Two separate questions are tangled together here. Let's split them.</p>
+
+<h2>Question 1: declare-then-return vs. return-directly</h2>
+<p><strong>Same result.</strong> Storing a value in a variable and then returning it produces exactly the same returned value as returning the expression straight away. The compiler treats them the same; pick whichever reads better. Declare first when it helps to name or inspect the value; return directly when it's a one-liner.</p>
+
+<pre class="good"><code>tok := token.Token{...}; return tok   <span class="good-c">// ✓</span>
+return token.Token{...}                <span class="good-c">// ✓ — identical result</span></code></pre>
+
+<p>So on that axis, yes — the same. But look again at the <em>name</em> in your first version.</p>
+
+<h2>Question 2: the trap in naming it <code>token</code></h2>
+<p>Your example named the variable <code>token</code> — the very same word as the <code>token</code> <em>package</em>. That collision is the real story. Naming a local variable after a package <strong>shadows</strong> the package: for the rest of that scope, <code>token</code> stops meaning the package and starts meaning your variable.<sup><a href="#r1">[1]</a></sup></p>
+
+<pre class="bad"><code>token := token.Token{...}   <span class="anno">// this LINE is fine (see below)...</span>
+<span class="anno">// ...but from here on, "token" means your struct value —</span>
+<span class="anno">// NOT the package. So this would now fail:</span>
+tok2 := token.EOF           <span class="bad-c">// ✗ token is a Token value, not the package</span></code></pre>
+
+<div class="callout">
+<strong>Why the declaration line itself still compiles.</strong> A variable made with <code>:=</code> only comes into scope <em>after</em> its own declaration finishes. So on that one line, the <code>token.Token{...}</code> on the right is evaluated while <code>token</code> still means the package. The shadowing kicks in only on the <em>following</em> lines.<sup><a href="#r1">[1]</a></sup> That's what makes this bug sneaky — the line you wrote looks fine; the breakage shows up later.
+</div>
+
+<p>It's the same hazard as naming a variable <code>fmt</code> and then finding <code>fmt.Println</code> no longer works.<sup><a href="#r2">[2]</a></sup> The package is still there — you've just hidden its name.</p>
+
+<h2>Which is why the book writes <code>tok</code></h2>
+<p>Thorsten Ball names the variable <code>tok</code>, not <code>token</code>, precisely to sidestep this collision. With a non-clashing name, declare-then-return is perfectly clean:</p>
+
+<pre class="good"><code>tok := token.Token{...}   <span class="good-c">// "tok" doesn't shadow anything</span>
+return tok                <span class="good-c">// package "token" still usable below</span></code></pre>
+
+<div class="callout">
+<strong>One more fix, while we're here.</strong> To build a struct you need <em>braces</em>: <code>token.Token{Type: ..., Literal: ...}</code> — a composite literal (Lesson 2). <code>token.Token(...)</code> with <em>parentheses</em> means something different (a type conversion) and won't assemble a token from fields. So: <code>{ }</code> to construct, <code>( )</code> to call/convert.
+</div>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q1. Do <code>x := expr; return x</code> and <code>return expr</code> return the same value?</p>
+  <button class="opt">Yes, the returned value matches</button>
+  <button class="opt">No, they behave quite differently</button>
+  <button class="opt">Only inside the main package</button>
+  <button class="opt">Never, Go forbids one form</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q2. What happens if you name a variable <code>token</code>?</p>
+  <button class="opt">It shadows the token package</button>
+  <button class="opt">It renames the whole package</button>
+  <button class="opt">Nothing at all changes here</button>
+  <button class="opt">Go automatically picks a prefix</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q3. Why does the book name it <code>tok</code>?</p>
+  <button class="opt">To avoid shadowing the package</button>
+  <button class="opt">Because tok is always faster</button>
+  <button class="opt">Long names are not allowed</button>
+  <button class="opt">The compiler requires short names</button>
+  <div class="fb"></div>
+</div>
+
+<h2>The win</h2>
+<p>Two takeaways you'll use constantly: declare-then-return and return-directly are interchangeable — a style choice, not a behavior change. But never name a variable after a package (or type, or the <code>fmt</code> you rely on), because <code>:=</code> will quietly shadow it for the rest of the scope. When in doubt, a short distinct name like <code>tok</code> keeps you safe.</p>
+
+<footer>
+  <p><strong>Read next (primary source):</strong> the Go spec on <a href="https://go.dev/ref/spec#Declarations_and_scope" target="_blank">Declarations and scope</a> (it states exactly when a <code>:=</code> variable enters scope). For the practical side, <a href="https://go.dev/wiki/CodeReviewComments#variable-names" target="_blank">Go Code Review Comments</a> covers naming.</p>
+  <p><strong>Ask me anything.</strong> You're deep in <code>NextToken</code> now — the <code>switch l.ch { ... }</code> and the <code>newToken(...)</code> helper are the next pieces, and both are close by. Paste whatever you hit.</p>
+  <ul class="refs">
+    <li id="r1">[1] Using <code>:=</code> creates a new variable that shadows an outer name; its scope begins after the declaration, so the right-hand side still sees the outer (package) name. <a href="https://medium.com/@AlexanderObregon/go-variable-shadowing-and-how-it-happens-bbfdd00483e7" target="_blank">Go Variable Shadowing and How It Happens</a>.</li>
+    <li id="r2">[2] Shadowing a package name (e.g. a variable called <code>fmt</code>) makes that package's members unreachable in scope. <a href="https://dev.to/robogeek95/go-variable-scope-16ln" target="_blank">Variable Scoping In Go</a>.</li>
+  </ul>
+</footer>
+
+<script>
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = parseInt(quiz.getAttribute('data-answer'), 10);
+    var opts = quiz.querySelectorAll('.opt');
+    var fb = quiz.querySelector('.fb');
+    opts.forEach(function (opt, i) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.disabled = true; });
+        if (i === answer) {
+          opt.classList.add('correct');
+          fb.textContent = 'Correct.';
+          fb.className = 'fb correct';
+        } else {
+          opt.classList.add('wrong');
+          opts[answer].classList.add('correct');
+          fb.textContent = 'Not quite — the right answer is highlighted.';
+          fb.className = 'fb wrong';
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>

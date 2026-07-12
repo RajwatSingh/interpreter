@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 11 · if with an Initializer</title>
+<style>
+  :root {
+    --ink: #2b2b28; --paper: #fdfcf8; --faint: #6b6a63; --rule: #e3e0d6;
+    --accent: #7c3f2e; --code-bg: #f4f1e8; --good: #2f6b40; --bad: #9a3b2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.6; max-width: 720px; margin: 0 auto;
+    padding: 3rem 1.5rem 5rem; font-size: 18px;
+  }
+  header { margin-bottom: 2.5rem; }
+  .kicker {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 0.6rem;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.4rem; font-weight: 600; }
+  .sub { color: var(--faint); font-style: italic; margin-top: 0; }
+  .prev { font-size: 0.82rem; color: var(--faint); margin-top: 0.4rem; }
+  h2 {
+    font-size: 1.25rem; margin: 2.6rem 0 0.6rem; padding-top: 1.4rem;
+    border-top: 1px solid var(--rule); font-weight: 600;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    background: var(--code-bg); padding: 0.1em 0.35em;
+    border-radius: 3px; font-size: 0.86em;
+  }
+  pre {
+    background: var(--code-bg); border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.88rem;
+    border-radius: 0 4px 4px 0; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .anno { color: var(--faint); }
+  .good-c { color: var(--good); }
+  .callout {
+    background: #f9f6ee; border: 1px solid var(--rule); border-radius: 6px;
+    padding: 0.9rem 1.2rem; margin: 1.4rem 0; font-size: 0.94rem;
+  }
+  .callout strong { color: var(--accent); }
+  a { color: var(--accent); }
+  sup a { text-decoration: none; }
+  .quiz {
+    margin: 1.2rem 0 2rem; border: 1px solid var(--rule);
+    border-radius: 8px; padding: 1.2rem 1.4rem; background: #fbf9f3;
+  }
+  .quiz p.q { font-weight: 600; margin-top: 0; }
+  .opt {
+    display: block; width: 100%; text-align: left; background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 5px;
+    padding: 0.6rem 0.9rem; margin: 0.45rem 0; font-family: inherit;
+    font-size: 0.95rem; color: var(--ink); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt:hover { background: #f2eee4; }
+  .opt.correct { border-color: var(--good); background: #eaf3ec; color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: #f7ece9; color: var(--bad); }
+  .fb { font-size: 0.9rem; margin-top: 0.6rem; min-height: 1.2em; }
+  .fb.correct { color: var(--good); }
+  .fb.wrong { color: var(--bad); }
+  footer {
+    margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule);
+    font-size: 0.9rem; color: var(--faint);
+  }
+  .refs { font-size: 0.82rem; }
+  .refs li { margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Go · Lesson 11 · Writing an Interpreter in Go</div>
+  <h1>The <code>if</code> that declares first</h1>
+  <p class="sub"><code>if tok, ok := keywords[ident]; ok { }</code> — statement, then test</p>
+  <p class="prev">Puts the comma-ok lookup from <a href="0010-maps.html">Lesson 10</a> to work. This is the book's <code>LookupIdent</code>.</p>
+</header>
+
+<p>Go's <code>if</code> can do something C's can't: run a short <strong>statement</strong> before it tests its condition. The two are separated by a semicolon:</p>
+
+<pre><code>if  tok, ok := keywords[ident] ;  ok  {
+    └─────────┬─────────────┘    └┬┘
+       the init statement     the condition
+       (runs first)           (tested next)</code></pre>
+
+<h2>How it reads, left to right</h2>
+<p>The initializer runs, then the condition is evaluated with the results in hand:<sup><a href="#r1">[1]</a></sup></p>
+<ol style="font-size:0.96rem;">
+  <li><code>tok, ok := keywords[ident]</code> — look <code>ident</code> up in the keywords map (comma-ok form from Lesson 10). <code>tok</code> gets the value, <code>ok</code> gets true/false for "was it there?"</li>
+  <li><code>ok</code> — the condition. If the key was found, <code>ok</code> is true and the body runs.</li>
+</ol>
+
+<p>So the whole thing says: "if <code>ident</code> is one of our keywords, then…". In the book that body returns the keyword's token type:</p>
+
+<pre><code>func LookupIdent(ident string) TokenType {
+    if tok, ok := keywords[ident]; ok {
+        return tok        <span class="anno">// it's a keyword → return FUNCTION, LET, etc.</span>
+    }
+    return IDENT          <span class="anno">// otherwise → it's a user-named identifier</span>
+}</code></pre>
+
+<h2>Why bundle the statement into the <code>if</code>?</h2>
+<p>Because it keeps <code>tok</code> and <code>ok</code> on a short leash. Variables declared in the initializer are <strong>scoped to the if</strong> (and any <code>else</code> / <code>else if</code> attached to it) — they don't leak into the rest of the function.<sup><a href="#r2">[2]</a></sup></p>
+
+<pre><code>if tok, ok := keywords[ident]; ok {
+    return tok            <span class="good-c">// tok, ok visible here</span>
+}
+<span class="anno">// tok, ok do NOT exist here — the compiler would reject them</span></code></pre>
+
+<div class="callout">
+<strong>Why that's good:</strong> <code>tok</code> and <code>ok</code> are throwaways — needed only to make this one decision. Scoping them to the <code>if</code> means they can't be misused later and don't clutter the function. This is the standard Go pairing: a comma-ok (or error-returning) call in the initializer, the boolean/error in the condition. You'll see <code>if err := doThing(); err != nil { … }</code> everywhere for the same reason.
+</div>
+
+<h2>One semicolon you actually type</h2>
+<p>Note the <code>;</code> between the statement and the condition — you write this one by hand. It's the separator the syntax requires,<sup><a href="#r1">[1]</a></sup> unlike the invisible line-ending semicolons the lexer inserts for you (Lesson 7). It's the same separator you'd see in a <code>for</code> loop's header.</p>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q1. In <code>if tok, ok := keywords[ident]; ok {</code>, what runs first?</p>
+  <button class="opt">The lookup, then the condition</button>
+  <button class="opt">The condition, then the lookup</button>
+  <button class="opt">The body, then the lookup</button>
+  <button class="opt">Nothing until ok is true</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q2. Where can <code>tok</code> and <code>ok</code> be used?</p>
+  <button class="opt">Only inside the if/else blocks</button>
+  <button class="opt">Anywhere in the whole function</button>
+  <button class="opt">Across the entire token package</button>
+  <button class="opt">Nowhere, they are discarded immediately</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q3. The <code>;</code> after the lookup is…</p>
+  <button class="opt">Written by you, separating init</button>
+  <button class="opt">Inserted automatically by the lexer</button>
+  <button class="opt">An optional, ignorable style choice</button>
+  <button class="opt">A mistake that breaks compilation</button>
+  <div class="fb"></div>
+</div>
+
+<h2>The win</h2>
+<p>You can now read <code>if init; cond { }</code> as "run <em>init</em>, then test <em>cond</em>, with <em>init</em>'s variables scoped to the <code>if</code> and its <code>else</code>." Combined with comma-ok, it's the idiomatic way to look something up and branch on whether it was found — and it's the same shape you'll meet constantly in Go error handling. With this, you've read all of <code>LookupIdent</code>.</p>
+
+<footer>
+  <p><strong>Read next (primary source):</strong> the Tour of Go <a href="https://go.dev/tour/flowcontrol/6" target="_blank">If with a short statement</a> page, and <a href="https://go.dev/tour/flowcontrol/7" target="_blank">If and else</a>. <a href="https://yourbasic.org/golang/if-else-statement/" target="_blank">YourBasic's if-else patterns</a> collects the common shapes.</p>
+  <p><strong>Ask me anything.</strong> You've now got the whole lexer's supporting cast. Great next stops: the big <code>switch l.ch { … }</code> in <code>NextToken</code>, or the <code>for</code> loops inside helpers like <code>readIdentifier</code>. Paste whatever's next.</p>
+  <ul class="refs">
+    <li id="r1">[1] The <code>if</code> may be preceded by a simple statement, separated from the condition by a semicolon, executed before the condition. <a href="https://yourbasic.org/golang/if-else-statement/" target="_blank">YourBasic Go, if-else</a>.</li>
+    <li id="r2">[2] Variables from the initializer are limited to the scope of the <code>if</code> and its <code>else</code>/<code>else if</code> blocks. <a href="https://www.scalent.io/golang/golang-if-else-statement/" target="_blank">Scalent, Golang if else</a>.</li>
+  </ul>
+</footer>
+
+<script>
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = parseInt(quiz.getAttribute('data-answer'), 10);
+    var opts = quiz.querySelectorAll('.opt');
+    var fb = quiz.querySelector('.fb');
+    opts.forEach(function (opt, i) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.disabled = true; });
+        if (i === answer) {
+          opt.classList.add('correct');
+          fb.textContent = 'Correct.';
+          fb.className = 'fb correct';
+        } else {
+          opt.classList.add('wrong');
+          opts[answer].classList.add('correct');
+          fb.textContent = 'Not quite — the right answer is highlighted.';
+          fb.className = 'fb wrong';
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>

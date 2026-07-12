@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 2 · Structs, Slices & Table Tests</title>
+<style>
+  :root {
+    --ink: #2b2b28;
+    --paper: #fdfcf8;
+    --faint: #6b6a63;
+    --rule: #e3e0d6;
+    --accent: #7c3f2e;
+    --code-bg: #f4f1e8;
+    --good: #2f6b40;
+    --bad: #9a3b2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.6;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    font-size: 18px;
+  }
+  header { margin-bottom: 2.5rem; }
+  .kicker {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.4rem; font-weight: 600; }
+  .sub { color: var(--faint); font-style: italic; margin-top: 0; }
+  h2 {
+    font-size: 1.25rem;
+    margin: 2.6rem 0 0.6rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--rule);
+    font-weight: 600;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+    font-size: 0.86em;
+  }
+  pre {
+    background: var(--code-bg);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem;
+    overflow-x: auto;
+    font-size: 0.88rem;
+    border-radius: 0 4px 4px 0;
+    line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .anno { color: var(--faint); }
+  .callout {
+    background: #f9f6ee;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.9rem 1.2rem;
+    margin: 1.4rem 0;
+    font-size: 0.94rem;
+  }
+  .callout strong { color: var(--accent); }
+  a { color: var(--accent); }
+  sup a { text-decoration: none; }
+  .quiz {
+    margin: 1.2rem 0 2rem;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 1.2rem 1.4rem;
+    background: #fbf9f3;
+  }
+  .quiz p.q { font-weight: 600; margin-top: 0; }
+  .opt {
+    display: block; width: 100%; text-align: left;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    padding: 0.6rem 0.9rem; margin: 0.45rem 0;
+    font-family: inherit; font-size: 0.95rem; color: var(--ink);
+    cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  }
+  .opt:hover { background: #f2eee4; }
+  .opt.correct { border-color: var(--good); background: #eaf3ec; color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: #f7ece9; color: var(--bad); }
+  .fb { font-size: 0.9rem; margin-top: 0.6rem; min-height: 1.2em; }
+  .fb.correct { color: var(--good); }
+  .fb.wrong { color: var(--bad); }
+  footer {
+    margin-top: 3rem; padding-top: 1.4rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.9rem; color: var(--faint);
+  }
+  .refs { font-size: 0.82rem; }
+  .refs li { margin-bottom: 0.3rem; }
+  .prev { font-size: 0.82rem; color: var(--faint); margin-top: 0.4rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Go · Lesson 2 · Writing an Interpreter in Go</div>
+  <h1>The table-driven test</h1>
+  <p class="sub">Reading <code>[]struct{…}{…}</code> — the pattern behind every test in the book</p>
+  <p class="prev">Builds on <a href="0001-short-declaration-and-strings.html">Lesson 1 (:= and strings)</a>.</p>
+</header>
+
+<p>First, the real shape. Your transcription had a few slips — Go puts <em>no commas</em> between struct fields, and each row is wrapped in its own <code>{ }</code>. Here's the actual book code:</p>
+
+<pre><code>tests := []struct {
+    expectedType    token.TokenType
+    expectedLiteral string
+}{
+    {token.ASSIGN, "="},
+    {token.PLUS, "+"},
+    {token.LPAREN, "("},
+    {token.RPAREN, ")"},
+    <span class="anno">// ... one row per expected token ...</span>
+    {token.EOF, ""},
+}
+
+l := New(input)</code></pre>
+
+<p>That's four Go concepts stacked in one expression. Let's peel them apart from the inside out.</p>
+
+<h2>1 · A <code>struct</code> groups named fields</h2>
+<p>A struct is a bundle of named values — like a row in a table, or a record. Each field is written as <strong>name first, type second</strong>:<sup><a href="#r1">[1]</a></sup></p>
+
+<pre><code>struct {
+    expectedType    token.TokenType  <span class="anno">// field "expectedType" of type token.TokenType</span>
+    expectedLiteral string           <span class="anno">// field "expectedLiteral" of type string</span>
+}</code></pre>
+
+<div class="callout">
+<strong>Name-then-type trips up everyone.</strong> If you've seen C or Java, it's backwards from what you expect (<code>int x</code> there becomes <code>x int</code> here). Same order as the <code>input string</code> you'd see in function parameters. And notice: <strong>no commas</strong> between fields — a newline ends each one.
+</div>
+
+<h2>2 · <code>[]T</code> is a slice — a growable list</h2>
+<p>Putting <code>[]</code> in front of a type means "a slice of these": an ordered, resizable list.<sup><a href="#r2">[2]</a></sup> So <code>[]string</code> is a list of strings, and here <code>[]struct{…}</code> is a list of those two-field records.</p>
+
+<h2>3 · The two fused together</h2>
+<p>The book never gives this struct a name — it defines the type <em>inline</em> (an "anonymous struct") right where it's needed, because it's only used in this one test.<sup><a href="#r3">[3]</a></sup> Read it in two halves:</p>
+
+<pre><code>tests := []struct {         <span class="anno">┐ the TYPE:</span>
+    expectedType    token.TokenType   <span class="anno">│ "a slice of records,</span>
+    expectedLiteral string            <span class="anno">│  each with these 2 fields"</span>
+}{                          <span class="anno">┘</span>
+    {token.ASSIGN, "="},    <span class="anno">┐ the VALUE:</span>
+    {token.PLUS, "+"},      <span class="anno">│ the actual rows that</span>
+    ...                     <span class="anno">│ fill the slice</span>
+}                           <span class="anno">┘</span></code></pre>
+
+<p>The <code>[]struct{ … }</code> part is the type. The <code>{ …rows… }</code> part right after it is a <strong>composite literal</strong> — Go's syntax for building a value by listing its contents inside braces.</p>
+
+<h2>4 · Each row fills fields <em>by position</em></h2>
+<p>A row like <code>{token.ASSIGN, "="}</code> has no field names, so Go matches the values to the fields <strong>in the order they were declared</strong>.<sup><a href="#r4">[4]</a></sup> First value → first field, second value → second field:</p>
+
+<pre><code>{token.ASSIGN, "="}
+ └────┬────┘  └┬┘
+      │        └── expectedLiteral  (the string,  2nd field)
+      └─────────── expectedType     (the token,   1st field)</code></pre>
+
+<div class="callout">
+<strong>Two ways to fill a struct.</strong> The book uses the compact positional form. The other form names each field — <code>{expectedType: token.ASSIGN, expectedLiteral: "="}</code> — and can then appear in any order. With the positional form you <em>must</em> list every field in declared order.<sup><a href="#r4">[4]</a></sup>
+</div>
+
+<h2>5 · <code>l := New(input)</code></h2>
+<p>Nothing new here, which is the point — you can already read it. <code>:=</code> declares a new variable <code>l</code> (from Lesson 1); <code>New(input)</code> calls a function named <code>New</code>, passing <code>input</code> to it. In the book, <code>New</code> is the lexer's constructor: it returns a fresh lexer positioned at the start of your source string, and <code>l</code> holds it.</p>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q1. In <code>expectedLiteral string</code>, which comes first?</p>
+  <button class="opt">Name comes first, type second</button>
+  <button class="opt">Type comes first, name second</button>
+  <button class="opt">They must match exactly here</button>
+  <button class="opt">Order does not matter here</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q2. What does <code>[]struct{…}</code> describe?</p>
+  <button class="opt">A slice of anonymous structs</button>
+  <button class="opt">A single struct named slice</button>
+  <button class="opt">A map of string keys</button>
+  <button class="opt">A function returning many values</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q3. In <code>{token.ASSIGN, "="}</code>, the values are matched…</p>
+  <button class="opt">In the declared field order</button>
+  <button class="opt">In any convenient random order</button>
+  <button class="opt">Labeled with their field names</button>
+  <button class="opt">Wrapped inside another struct literal</button>
+  <div class="fb"></div>
+</div>
+
+<h2>The win</h2>
+<p>You can now read the setup of any test in the book: a <code>tests</code> table is a slice of little records, each record pairing an input with what you expect to come out. When you later see <code>for _, tt := range tests</code>, it's just walking that table row by row — we'll cover <code>range</code> when you hit it.</p>
+
+<footer>
+  <p><strong>Read next (primary source):</strong> the <a href="https://go.dev/tour/moretypes/2" target="_blank">Tour of Go — Structs</a> and <a href="https://go.dev/tour/moretypes/7" target="_blank">Slices</a> pages. For the pattern itself, Dave Cheney's <a href="https://dave.cheney.net/2019/05/07/prefer-table-driven-tests" target="_blank">“Prefer table driven tests”</a> is the canonical write-up.</p>
+  <p><strong>Ask me anything.</strong> Next natural snippet is the <code>for _, tt := range tests</code> loop, or the <code>token.Token</code> struct definition itself — paste whichever you hit first and I'll break it down.</p>
+  <ul class="refs">
+    <li id="r1">[1] A struct field is “composed of a name and a type.” Go 101, <a href="https://go101.org/article/struct.html" target="_blank">Structs in Go</a>.</li>
+    <li id="r2">[2] Slices: variable-length sequences of one element type. <a href="https://go.dev/tour/moretypes/7" target="_blank">Tour of Go</a>.</li>
+    <li id="r3">[3] Anonymous struct in a slice literal — you needn't repeat the type per element. <a href="https://www.willem.dev/articles/anonymous-structs/" target="_blank">Willem Schots, Anonymous structs in Go</a>.</li>
+    <li id="r4">[4] A keyless element list must give every field in declared order; keyed literals may reorder. <a href="https://go.dev/ref/spec#Composite_literals" target="_blank">Go Language Specification</a>.</li>
+  </ul>
+</footer>
+
+<script>
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = parseInt(quiz.getAttribute('data-answer'), 10);
+    var opts = quiz.querySelectorAll('.opt');
+    var fb = quiz.querySelector('.fb');
+    opts.forEach(function (opt, i) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.disabled = true; });
+        if (i === answer) {
+          opt.classList.add('correct');
+          fb.textContent = 'Correct.';
+          fb.className = 'fb correct';
+        } else {
+          opt.classList.add('wrong');
+          opts[answer].classList.add('correct');
+          fb.textContent = 'Not quite — the right answer is highlighted.';
+          fb.className = 'fb wrong';
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>

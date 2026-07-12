@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 8 · Packages</title>
+<style>
+  :root {
+    --ink: #2b2b28; --paper: #fdfcf8; --faint: #6b6a63; --rule: #e3e0d6;
+    --accent: #7c3f2e; --code-bg: #f4f1e8; --good: #2f6b40; --bad: #9a3b2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.6; max-width: 720px; margin: 0 auto;
+    padding: 3rem 1.5rem 5rem; font-size: 18px;
+  }
+  header { margin-bottom: 2.5rem; }
+  .kicker {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 0.6rem;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.4rem; font-weight: 600; }
+  .sub { color: var(--faint); font-style: italic; margin-top: 0; }
+  .prev { font-size: 0.82rem; color: var(--faint); margin-top: 0.4rem; }
+  h2 {
+    font-size: 1.25rem; margin: 2.6rem 0 0.6rem; padding-top: 1.4rem;
+    border-top: 1px solid var(--rule); font-weight: 600;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    background: var(--code-bg); padding: 0.1em 0.35em;
+    border-radius: 3px; font-size: 0.86em;
+  }
+  pre {
+    background: var(--code-bg); border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.88rem;
+    border-radius: 0 4px 4px 0; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .anno { color: var(--faint); }
+  .good-c { color: var(--good); }
+  .bad-c { color: var(--bad); }
+  .tree {
+    font-family: "SF Mono","Fira Code",ui-monospace,monospace;
+    font-size: 0.84rem; background: var(--code-bg);
+    border-radius: 6px; padding: 1rem 1.2rem; line-height: 1.7;
+  }
+  .callout {
+    background: #f9f6ee; border: 1px solid var(--rule); border-radius: 6px;
+    padding: 0.9rem 1.2rem; margin: 1.4rem 0; font-size: 0.94rem;
+  }
+  .callout strong { color: var(--accent); }
+  a { color: var(--accent); }
+  sup a { text-decoration: none; }
+  .quiz {
+    margin: 1.2rem 0 2rem; border: 1px solid var(--rule);
+    border-radius: 8px; padding: 1.2rem 1.4rem; background: #fbf9f3;
+  }
+  .quiz p.q { font-weight: 600; margin-top: 0; }
+  .opt {
+    display: block; width: 100%; text-align: left; background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 5px;
+    padding: 0.6rem 0.9rem; margin: 0.45rem 0; font-family: inherit;
+    font-size: 0.95rem; color: var(--ink); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt:hover { background: #f2eee4; }
+  .opt.correct { border-color: var(--good); background: #eaf3ec; color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: #f7ece9; color: var(--bad); }
+  .fb { font-size: 0.9rem; margin-top: 0.6rem; min-height: 1.2em; }
+  .fb.correct { color: var(--good); }
+  .fb.wrong { color: var(--bad); }
+  footer {
+    margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule);
+    font-size: 0.9rem; color: var(--faint);
+  }
+  .refs { font-size: 0.82rem; }
+  .refs li { margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Go · Lesson 8 · Writing an Interpreter in Go</div>
+  <h1>What a package actually is</h1>
+  <p class="sub"><code>package lexer</code> — and why every file needs one</p>
+  <p class="prev">Explains the <code>token.</code> prefix from Lessons 2 &amp; 6, and that red underline.</p>
+</header>
+
+<p>A <strong>package</strong> is Go's unit for organizing code: a group of <code>.go</code> files that live in the <em>same directory</em> and get compiled together as one bundle.<sup><a href="#r1">[1]</a></sup> A rough rule you can lean on: <strong>one folder = one package.</strong></p>
+
+<p>Your Monkey interpreter is split into several of them — each a folder:</p>
+
+<div class="tree">
+monkey/<br>
+├── token/<br>
+│&nbsp;&nbsp;&nbsp;└── token.go&nbsp;&nbsp;&nbsp;<span class="anno">← package token</span><br>
+├── lexer/<br>
+│&nbsp;&nbsp;&nbsp;├── lexer.go&nbsp;&nbsp;&nbsp;<span class="anno">← package lexer</span><br>
+│&nbsp;&nbsp;&nbsp;└── lexer_test.go<span class="anno">&nbsp;← package lexer</span><br>
+└── main.go&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="anno">← package main</span>
+</div>
+
+<h2>Why it sits at the top of every file</h2>
+<p>The first line of Go code in any file <em>must</em> be its package clause.<sup><a href="#r2">[2]</a></sup> It answers the compiler's very first question: "which package does this file belong to?" Files in the same folder all declare the same name, and together they form that one package — code in them can freely see each other's functions and types.<sup><a href="#r1">[1]</a></sup></p>
+
+<pre><code>package lexer   <span class="anno">// this file is part of the "lexer" package</span>
+
+import "monkey/token"
+
+func New(input string) *Lexer { ... }</code></pre>
+
+<div class="callout">
+<strong>This explains your red underline.</strong> Every file in one folder must declare the <em>same</em> package. If <code>lexer.go</code> says <code>package lexer</code> but a neighbouring file in that folder says something else, Go flags the package line — exactly the kind of squiggle you saw.
+</div>
+
+<h2>Two flavours: <code>main</code> vs everything else</h2>
+<p>There's one special name. <code>package main</code> tells Go "build this into a runnable program," and it must contain a <code>func main()</code> — the entry point.<sup><a href="#r3">[3]</a></sup> Every other package (<code>lexer</code>, <code>token</code>, …) is a <em>library</em>: reusable code that other packages import, not run directly.</p>
+
+<h2>The package name is that <code>token.</code> prefix</h2>
+<p>Here's the payoff for something you've seen since Lesson 2. When code in the <code>lexer</code> package wants a token constant, it imports the <code>token</code> package and reaches in with the package name as a prefix:</p>
+
+<pre><code>token.ASSIGN    <span class="anno">// the ASSIGN name, from the token package</span>
+token.Token     <span class="anno">// the Token type,  from the token package</span>
+lexer.New(...)  <span class="anno">// the New function, from the lexer package</span></code></pre>
+
+<p>The dot means "reach into that package." It also keeps names tidy — two packages can both have a <code>New</code> without clashing, because you always say <em>which</em> one.<sup><a href="#r1">[1]</a></sup></p>
+
+<h2>Capital letters decide what's visible</h2>
+<p>One elegant rule ties it together: a name is visible to <em>other</em> packages only if it starts with a <strong>capital letter</strong>.<sup><a href="#r2">[2]</a></sup></p>
+
+<pre><code>func New(...) *Lexer   <span class="good-c">// Capital N → exported → lexer.New works elsewhere</span>
+func (l *Lexer) readChar()  <span class="bad-c">// lowercase r → private to the lexer package</span></code></pre>
+
+<p>That's why the book capitalizes <code>Token</code>, <code>New</code>, and <code>NextToken</code> (other packages use them) but leaves <code>readChar</code>, <code>position</code>, and <code>ch</code> lowercase (internal helpers). Capitalization <em>is</em> the access control — no <code>public</code>/<code>private</code> keyword needed.</p>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q1. What is a package in Go?</p>
+  <button class="opt">A directory of related files</button>
+  <button class="opt">A single downloadable zip file</button>
+  <button class="opt">One function inside a file</button>
+  <button class="opt">Any third-party remote library only</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q2. Why must every file start with <code>package …</code>?</p>
+  <button class="opt">It declares the file's package</button>
+  <button class="opt">It imports the standard library</button>
+  <button class="opt">It runs the main function</button>
+  <button class="opt">It is purely a comment</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q3. In <code>token.ASSIGN</code>, what is <code>token</code>?</p>
+  <button class="opt">The package it comes from</button>
+  <button class="opt">A variable holding the value</button>
+  <button class="opt">The type of the constant</button>
+  <button class="opt">A function being called here</button>
+  <div class="fb"></div>
+</div>
+
+<h2>The win</h2>
+<p>The package clause is no longer mysterious boilerplate: it names the bundle this file joins, all files in a folder share it, <code>main</code> is the runnable one, and the name doubles as the <code>token.</code> prefix others use to reach your capitalized (exported) names. You can now read the top of any file in the book and know exactly where it sits.</p>
+
+<div class="callout">
+<strong>One level up:</strong> a group of packages under a <code>go.mod</code> file is a <em>module</em> (that's the <code>go mod init monkey</code> step). Packages organize code <em>within</em> a project; the module is the whole project and its import path. More on that when you hit <code>import</code>.
+</div>
+
+<footer>
+  <p><strong>Read next (primary source):</strong> the official <a href="https://go.dev/doc/code" target="_blank">How to Write Go Code</a> walks through packages, modules, and imports together with a runnable example. <a href="https://www.alexedwards.net/blog/an-introduction-to-packages-imports-and-modules" target="_blank">Alex Edwards' intro</a> is an excellent plain-English companion.</p>
+  <p><strong>Ask me anything.</strong> The natural next snippet is the <code>import</code> block at the top of <code>lexer.go</code> (how <code>package token</code> actually gets pulled in), or back to <code>NextToken</code>'s <code>switch</code>. Paste whichever's next.</p>
+  <ul class="refs">
+    <li id="r1">[1] A package is related source files in one directory, compiled together; other packages access exported names via the package-name prefix. <a href="https://www.gotutorial.org/go-tutorial/go-packages/" target="_blank">GoTutorial, Go Packages</a>.</li>
+    <li id="r2">[2] The first statement in a Go file must be the package clause; capitalized names are exported. <a href="https://go.dev/doc/code" target="_blank">Go, How to Write Go Code</a>.</li>
+    <li id="r3">[3] <code>package main</code> compiles to an executable and must define <code>func main()</code>; other packages are libraries. <a href="https://medium.com/@kemaltf_/understanding-packages-and-folder-scope-in-go-cfe331618493" target="_blank">Understanding Packages and Folder Scope in Go</a>.</li>
+  </ul>
+</footer>
+
+<script>
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = parseInt(quiz.getAttribute('data-answer'), 10);
+    var opts = quiz.querySelectorAll('.opt');
+    var fb = quiz.querySelector('.fb');
+    opts.forEach(function (opt, i) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.disabled = true; });
+        if (i === answer) {
+          opt.classList.add('correct');
+          fb.textContent = 'Correct.';
+          fb.className = 'fb correct';
+        } else {
+          opt.classList.add('wrong');
+          opts[answer].classList.add('correct');
+          fb.textContent = 'Not quite — the right answer is highlighted.';
+          fb.className = 'fb wrong';
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>

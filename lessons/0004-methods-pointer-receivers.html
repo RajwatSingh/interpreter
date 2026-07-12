@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 4 · Methods & Pointer Receivers</title>
+<style>
+  :root {
+    --ink: #2b2b28; --paper: #fdfcf8; --faint: #6b6a63; --rule: #e3e0d6;
+    --accent: #7c3f2e; --code-bg: #f4f1e8; --good: #2f6b40; --bad: #9a3b2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.6; max-width: 720px; margin: 0 auto;
+    padding: 3rem 1.5rem 5rem; font-size: 18px;
+  }
+  header { margin-bottom: 2.5rem; }
+  .kicker {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 0.6rem;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.4rem; font-weight: 600; }
+  .sub { color: var(--faint); font-style: italic; margin-top: 0; }
+  .prev { font-size: 0.82rem; color: var(--faint); margin-top: 0.4rem; }
+  h2 {
+    font-size: 1.25rem; margin: 2.6rem 0 0.6rem; padding-top: 1.4rem;
+    border-top: 1px solid var(--rule); font-weight: 600;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    background: var(--code-bg); padding: 0.1em 0.35em;
+    border-radius: 3px; font-size: 0.86em;
+  }
+  pre {
+    background: var(--code-bg); border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.88rem;
+    border-radius: 0 4px 4px 0; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .anno { color: var(--faint); }
+  .good-c { color: var(--good); }
+  .bad-c { color: var(--bad); }
+  .callout {
+    background: #f9f6ee; border: 1px solid var(--rule); border-radius: 6px;
+    padding: 0.9rem 1.2rem; margin: 1.4rem 0; font-size: 0.94rem;
+  }
+  .callout strong { color: var(--accent); }
+  a { color: var(--accent); }
+  sup a { text-decoration: none; }
+  .quiz {
+    margin: 1.2rem 0 2rem; border: 1px solid var(--rule);
+    border-radius: 8px; padding: 1.2rem 1.4rem; background: #fbf9f3;
+  }
+  .quiz p.q { font-weight: 600; margin-top: 0; }
+  .opt {
+    display: block; width: 100%; text-align: left; background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 5px;
+    padding: 0.6rem 0.9rem; margin: 0.45rem 0; font-family: inherit;
+    font-size: 0.95rem; color: var(--ink); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt:hover { background: #f2eee4; }
+  .opt.correct { border-color: var(--good); background: #eaf3ec; color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: #f7ece9; color: var(--bad); }
+  .fb { font-size: 0.9rem; margin-top: 0.6rem; min-height: 1.2em; }
+  .fb.correct { color: var(--good); }
+  .fb.wrong { color: var(--bad); }
+  footer {
+    margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule);
+    font-size: 0.9rem; color: var(--faint);
+  }
+  .refs { font-size: 0.82rem; }
+  .refs li { margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Go · Lesson 4 · Writing an Interpreter in Go</div>
+  <h1>Methods and the little <code>*</code></h1>
+  <p class="sub"><code>func (l *Lexer) readChar()</code> — attaching behavior to a type</p>
+  <p class="prev">Builds on the <code>type</code> and <code>struct</code> ideas from Lessons 2–3.</p>
+</header>
+
+<p>Go has no classes. Instead, you write a plain function and <em>attach</em> it to a type by slipping an extra parameter in front of the name. That extra parameter is the whole story here:</p>
+
+<pre><code>func (l *Lexer) readChar() {
+     └───┬────┘  └───┬───┘
+         │           └── method name
+         └────────────── the RECEIVER: what this method is attached to</code></pre>
+
+<h2>1 · The receiver makes it a <em>method</em></h2>
+<p>A method is just a function with one special extra parameter — the <strong>receiver</strong> — written in parentheses <em>before</em> the method name.<sup><a href="#r1">[1]</a></sup> That receiver is what binds the function to a type. Because of <code>(l *Lexer)</code>, you don't call this as <code>readChar(l)</code>; you call it <em>on</em> a lexer:</p>
+
+<pre><code>l.readChar()   <span class="anno">// run readChar "on" the lexer l</span></code></pre>
+
+<p>Inside the body, <code>l</code> refers to the specific lexer it was called on — it's Go's version of <code>this</code> or <code>self</code>, except Go makes you name it explicitly, and the convention is a short lowercase letter, not the word <code>this</code>.<sup><a href="#r1">[1]</a></sup></p>
+
+<h2>2 · The <code>*</code> is the important part</h2>
+<p>The receiver type is <code>*Lexer</code>, not <code>Lexer</code>. That star makes it a <strong>pointer receiver</strong>, and it changes everything about what the method can do.</p>
+
+<table style="width:100%; border-collapse:collapse; font-size:0.92rem; margin:1rem 0;">
+  <tr style="border-bottom:1px solid var(--rule);">
+    <td style="padding:0.5rem 0.6rem; vertical-align:top;"><code>(l Lexer)</code><br><span class="anno">value receiver</span></td>
+    <td style="padding:0.5rem 0.6rem;">Method gets a <strong>copy</strong>. Any changes it makes are thrown away when it returns.<sup><a href="#r2">[2]</a></sup></td>
+  </tr>
+  <tr>
+    <td style="padding:0.5rem 0.6rem; vertical-align:top;"><code>(l *Lexer)</code><br><span class="anno">pointer receiver</span></td>
+    <td style="padding:0.5rem 0.6rem;">Method works on the <strong>original</strong> lexer in memory. Changes <em>stick</em>.<sup><a href="#r2">[2]</a></sup></td>
+  </tr>
+</table>
+
+<p>The difference in miniature:</p>
+<pre><code>func (l Lexer)  bad()  { l.ch = 'x' }   <span class="bad-c">// copy — real lexer unchanged</span>
+func (l *Lexer) good() { l.ch = 'x' }   <span class="good-c">// original — real lexer updated</span></code></pre>
+
+<h2>3 · Why <code>readChar</code> <em>must</em> be a pointer</h2>
+<p>The whole job of <code>readChar</code> is to advance the lexer one character through the input — it updates fields like <code>position</code>, <code>readPosition</code>, and <code>ch</code>. Those updates have to persist between calls, or the lexer would never move forward.</p>
+
+<div class="callout">
+<strong>Picture the bug if it were a value receiver.</strong> Each <code>l.readChar()</code> would tick a throwaway copy forward, then discard it. The real lexer would sit frozen at character zero forever — an infinite loop. The <code>*</code> is what lets progress accumulate on the actual lexer.
+</div>
+
+<h2>4 · A note on the receiver name</h2>
+<p>Go idiom keeps the receiver name short — here just <code>l</code> — and asks you to use the <em>same</em> receiver style across all of a type's methods.<sup><a href="#r3">[3]</a></sup> So every method on the lexer will read <code>func (l *Lexer) …</code>. Once you've seen one, the rest look identical.</p>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q1. What is <code>(l *Lexer)</code> called?</p>
+  <button class="opt">The receiver of the method</button>
+  <button class="opt">The return type declared here</button>
+  <button class="opt">A parameter passed by callers</button>
+  <button class="opt">The name of the package</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q2. The <code>*</code> in <code>*Lexer</code> means the method…</p>
+  <button class="opt">Works on the original Lexer</button>
+  <button class="opt">Works on a copied Lexer</button>
+  <button class="opt">Returns a pointer to Lexer</button>
+  <button class="opt">Cannot access any Lexer fields</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q3. Why must <code>readChar</code> use a pointer receiver?</p>
+  <button class="opt">It changes the lexer's state</button>
+  <button class="opt">It only reads, never writes</button>
+  <button class="opt">Pointers are always more idiomatic</button>
+  <button class="opt">The method returns a value</button>
+  <div class="fb"></div>
+</div>
+
+<h2>The win</h2>
+<p>You can now read any <code>func (x *T) name(...)</code> as: "a method called <code>name</code>, attached to type <code>T</code>, that can modify the real <code>T</code> it's called on." Nearly every method in the book's lexer and parser uses exactly this shape — so this one pattern unlocks a huge amount of upcoming code.</p>
+
+<footer>
+  <p><strong>Read next (primary source):</strong> the Tour of Go pages on <a href="https://go.dev/tour/methods/1" target="_blank">Methods</a> and <a href="https://go.dev/tour/methods/4" target="_blank">Pointer receivers</a> — both short and runnable. The <a href="https://go.dev/doc/faq#methods_on_values_or_pointers" target="_blank">Go FAQ on value vs pointer receivers</a> is the canonical word.</p>
+  <p><strong>Ask me anything.</strong> Natural next snippets: the <code>Lexer</code> struct definition (the fields <code>readChar</code> mutates), or your first look at <code>if</code> / <code>for</code> inside a method body. Paste whatever you hit.</p>
+  <ul class="refs">
+    <li id="r1">[1] A method is a function with a receiver argument; the receiver is like <code>this</code>/<code>self</code>, named explicitly. <a href="https://leapcell.io/blog/unveiling-go-methods-value-vs-pointer-receivers-explained" target="_blank">Leapcell, Go Methods</a>.</li>
+    <li id="r2">[2] Value receiver operates on a copy (changes local); pointer receiver operates on the original (changes stick). <a href="https://dev.to/shivamjha2436/value-receivers-vs-pointer-receivers-in-go-a-practical-explanation-57j3" target="_blank">DEV, Value vs Pointer Receivers</a>.</li>
+    <li id="r3">[3] Idiom: keep receiver names short and consistent across a type's methods. <a href="https://go.dev/doc/faq#methods_on_values_or_pointers" target="_blank">Go FAQ</a>.</li>
+  </ul>
+</footer>
+
+<script>
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = parseInt(quiz.getAttribute('data-answer'), 10);
+    var opts = quiz.querySelectorAll('.opt');
+    var fb = quiz.querySelector('.fb');
+    opts.forEach(function (opt, i) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.disabled = true; });
+        if (i === answer) {
+          opt.classList.add('correct');
+          fb.textContent = 'Correct.';
+          fb.className = 'fb correct';
+        } else {
+          opt.classList.add('wrong');
+          opts[answer].classList.add('correct');
+          fb.textContent = 'Not quite — the right answer is highlighted.';
+          fb.className = 'fb wrong';
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>

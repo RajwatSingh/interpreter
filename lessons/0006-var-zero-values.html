@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 6 · var and Zero Values</title>
+<style>
+  :root {
+    --ink: #2b2b28; --paper: #fdfcf8; --faint: #6b6a63; --rule: #e3e0d6;
+    --accent: #7c3f2e; --code-bg: #f4f1e8; --good: #2f6b40; --bad: #9a3b2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.6; max-width: 720px; margin: 0 auto;
+    padding: 3rem 1.5rem 5rem; font-size: 18px;
+  }
+  header { margin-bottom: 2.5rem; }
+  .kicker {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 0.6rem;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.4rem; font-weight: 600; }
+  .sub { color: var(--faint); font-style: italic; margin-top: 0; }
+  .prev { font-size: 0.82rem; color: var(--faint); margin-top: 0.4rem; }
+  h2 {
+    font-size: 1.25rem; margin: 2.6rem 0 0.6rem; padding-top: 1.4rem;
+    border-top: 1px solid var(--rule); font-weight: 600;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    background: var(--code-bg); padding: 0.1em 0.35em;
+    border-radius: 3px; font-size: 0.86em;
+  }
+  pre {
+    background: var(--code-bg); border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.88rem;
+    border-radius: 0 4px 4px 0; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .anno { color: var(--faint); }
+  table.zv { width:100%; border-collapse:collapse; font-size:0.9rem; margin:1rem 0; }
+  table.zv td { padding:0.4rem 0.6rem; border-bottom:1px solid var(--rule); }
+  table.zv td:first-child {
+    font-family: "SF Mono","Fira Code",ui-monospace,monospace;
+    color: var(--accent); white-space: nowrap;
+  }
+  .callout {
+    background: #f9f6ee; border: 1px solid var(--rule); border-radius: 6px;
+    padding: 0.9rem 1.2rem; margin: 1.4rem 0; font-size: 0.94rem;
+  }
+  .callout strong { color: var(--accent); }
+  a { color: var(--accent); }
+  sup a { text-decoration: none; }
+  .quiz {
+    margin: 1.2rem 0 2rem; border: 1px solid var(--rule);
+    border-radius: 8px; padding: 1.2rem 1.4rem; background: #fbf9f3;
+  }
+  .quiz p.q { font-weight: 600; margin-top: 0; }
+  .opt {
+    display: block; width: 100%; text-align: left; background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 5px;
+    padding: 0.6rem 0.9rem; margin: 0.45rem 0; font-family: inherit;
+    font-size: 0.95rem; color: var(--ink); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt:hover { background: #f2eee4; }
+  .opt.correct { border-color: var(--good); background: #eaf3ec; color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: #f7ece9; color: var(--bad); }
+  .fb { font-size: 0.9rem; margin-top: 0.6rem; min-height: 1.2em; }
+  .fb.correct { color: var(--good); }
+  .fb.wrong { color: var(--bad); }
+  footer {
+    margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule);
+    font-size: 0.9rem; color: var(--faint);
+  }
+  .refs { font-size: 0.82rem; }
+  .refs li { margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Go · Lesson 6 · Writing an Interpreter in Go</div>
+  <h1>Declared, and already valued</h1>
+  <p class="sub"><code>var tok token.Token</code> — and the idea of the zero value</p>
+  <p class="prev">Contrast with <code>:=</code> from <a href="0001-short-declaration-and-strings.html">Lesson 1</a>; uses the <code>token.Token</code> struct.</p>
+</header>
+
+<p>Your instinct — "declaration without assigning a value" — is <em>almost</em> right, and the one correction is the whole lesson. In Go, this line does give <code>tok</code> a value. You just didn't write it; Go did.</p>
+
+<pre><code>var tok token.Token
+ │   │      │
+ │   │      └── the type (the Token struct from package token)
+ │   └───────── the variable name
+ └───────────── the "var" keyword</code></pre>
+
+<h2>Go has no uninitialized variables</h2>
+<p>When you declare a variable with <code>var</code> and give no value, Go doesn't leave it empty or full of memory garbage (as C would). It assigns the type's <strong>zero value</strong> — a sensible, ready-to-use default.<sup><a href="#r1">[1]</a></sup> Every variable in Go starts life with a valid value.<sup><a href="#r2">[2]</a></sup></p>
+
+<table class="zv">
+  <tr><td>int, float64</td><td>0 / 0.0</td></tr>
+  <tr><td>bool</td><td>false</td></tr>
+  <tr><td>string</td><td>"" (empty string)</td></tr>
+  <tr><td>pointer, slice, map, interface</td><td>nil</td></tr>
+  <tr><td>struct</td><td>every field set to <em>its own</em> zero value</td></tr>
+</table>
+
+<h2>So what is <code>tok</code> right after this line?</h2>
+<p>Recall <code>token.Token</code> is a struct of two fields — <code>Type</code> (a <code>TokenType</code>, which is a string underneath, from Lesson 3) and <code>Literal</code> (a <code>string</code>). The zero value fills a struct <strong>field by field</strong>,<sup><a href="#r1">[1]</a></sup> so:</p>
+
+<pre><code>var tok token.Token
+<span class="anno">// tok is now:  token.Token{ Type: "", Literal: "" }</span>
+<span class="anno">// both fields hold the zero value of string — the empty string</span></code></pre>
+
+<p>It's fully formed and usable immediately — just blank.</p>
+
+<h2>Why write it this way instead of <code>:=</code>?</h2>
+<p>Remember <code>:=</code> needs a value on the right to infer the type from. But here the book wants to declare <code>tok</code> <em>now</em> and fill its fields in <em>later</em> — the code that follows sets <code>tok.Type</code> and <code>tok.Literal</code> based on which character the lexer sees:</p>
+
+<pre><code>func (l *Lexer) NextToken() token.Token {
+    var tok token.Token          <span class="anno">// blank token, ready to fill</span>
+
+    switch l.ch {
+    case '=':
+        tok.Type    = token.ASSIGN   <span class="anno">// fill it in</span>
+        tok.Literal = "="
+    <span class="anno">// ... more cases ...</span>
+    }
+
+    return tok                    <span class="anno">// hand back the finished token</span>
+}</code></pre>
+
+<div class="callout">
+<strong>The rule of thumb:</strong> use <code>x := value</code> when you have the value right away. Use <code>var x Type</code> when you want the variable to exist first (at its zero value) and be filled in afterward — often across several later lines, like this <code>switch</code>.
+</div>
+
+<div class="callout">
+<strong>Side note on <code>token.Token</code>:</strong> the dot means "the <code>Token</code> type from the <code>token</code> package." Same pattern as <code>token.ASSIGN</code> — <em>package name</em>, dot, <em>the thing inside it</em>.
+</div>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q1. <code>var tok token.Token</code> gives <code>tok</code>…</p>
+  <button class="opt">Its type's zero value automatically</button>
+  <button class="opt">No value until you assign</button>
+  <button class="opt">A random leftover memory value</button>
+  <button class="opt">An error at compile time</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q2. Since <code>Token</code> has two string fields, its zero value makes…</p>
+  <button class="opt">Both string fields become empty</button>
+  <button class="opt">The whole struct become nil</button>
+  <button class="opt">A random value per field</button>
+  <button class="opt">Zero for every numeric field</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q3. Why use <code>var tok …</code> here instead of <code>:=</code>?</p>
+  <button class="opt">To declare now, fill later</button>
+  <button class="opt">Because := is not allowed</button>
+  <button class="opt">To make tok a constant</button>
+  <button class="opt">Pointers require the var keyword</button>
+  <div class="fb"></div>
+</div>
+
+<h2>The win</h2>
+<p>You now know Go's two ways to make a variable — <code>:=</code> (value now, type inferred) and <code>var x T</code> (zero value now, fill later) — and you know that a freshly-declared struct isn't empty but zeroed field-by-field. That "zero value" idea comes back constantly: nil slices you can still append to, counters that start at 0, blank tokens you fill in a switch.</p>
+
+<footer>
+  <p><strong>Read next (primary source):</strong> the Tour of Go <a href="https://go.dev/tour/basics/12" target="_blank">Zero values</a> page, and <a href="https://go.dev/tour/basics/8" target="_blank">Variables</a> for the <code>var</code> forms. The complete table lives at <a href="https://yourbasic.org/golang/default-zero-value/" target="_blank">YourBasic: Default zero values</a>.</p>
+  <p><strong>Ask me anything.</strong> The next big one in <code>NextToken</code> is the <code>switch l.ch { case '=': ... }</code> statement — Go's <code>switch</code> has a few pleasant surprises versus other languages. Paste it when you reach it.</p>
+  <ul class="refs">
+    <li id="r1">[1] Variables without an initial value get their zero value; struct/array fields are zeroed recursively. <a href="https://yourbasic.org/golang/default-zero-value/" target="_blank">YourBasic Go, Default zero values</a>.</li>
+    <li id="r2">[2] Every variable in Go has a value; declaring without assigning sets the type's zero value. <a href="https://exercism.org/tracks/go/concepts/zero-values" target="_blank">Exercism, Zero Values in Go</a>.</li>
+  </ul>
+</footer>
+
+<script>
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = parseInt(quiz.getAttribute('data-answer'), 10);
+    var opts = quiz.querySelectorAll('.opt');
+    var fb = quiz.querySelector('.fb');
+    opts.forEach(function (opt, i) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.disabled = true; });
+        if (i === answer) {
+          opt.classList.add('correct');
+          fb.textContent = 'Correct.';
+          fb.className = 'fb correct';
+        } else {
+          opt.classList.add('wrong');
+          opts[answer].classList.add('correct');
+          fb.textContent = 'Not quite — the right answer is highlighted.';
+          fb.className = 'fb wrong';
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>
