@@ -16,4 +16,8 @@ I am writing the code by myself and that is helping me a lot. The teach me skill
 
 **07/13/2026**
 
-Finished the section 1.3 on lexers. Writing code by myself, debugging by myself. I changed the lessons from html to markdown, so it is easier to read and edit if I have to. No additional lesson needed for today.
+Finished the section 1.3 on `Lexers`. Writing code by myself, debugging by myself. I changed the lessons from html to markdown, so it is easier to read and edit if I have to. No additional lesson needed for today.
+
+**07/15/2026** 
+
+Finished section 1.4 on `Extending our Lexer Set and Tokens`. It was a good continuation from section 1.3 and I wrote almost all of the code by myself without refering to the book. 

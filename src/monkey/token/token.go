@@ -16,6 +16,16 @@ const (
 
 	ASSIGN = "="
 	PLUS   = "+"
+	MINUS = "-"
+	BANG = "!"
+	ASTERISK = "*"
+	SLASH = "/"
+
+	EQ = "==" 
+	NOT_EQ = "!="
+
+	LT = "<"
+	GT = ">"
 
 	COMMA     = ","
 	SEMICOLON = ";"
@@ -27,11 +37,21 @@ const (
 
 	FUNCTION = "FUNCTION"
 	LET      = "LET"
+	TRUE = "TRUE"
+	FALSE = "FALSE"
+	IF = "IF"
+	ELSE = "ELSE"
+	RETURN = "RETURN"
 )
 
 var keywords = map[string]TokenType{
 	"let": LET,
 	"fn":  FUNCTION,
+	"if": IF, 
+	"else": ELSE,
+	"return": RETURN,
+	"true": TRUE,
+	"false": FALSE, 
 }
 
 func LookupIdent(ident string) TokenType {
