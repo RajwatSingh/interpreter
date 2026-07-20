@@ -21,3 +21,7 @@ Finished the section 1.3 on `Lexers`. Writing code by myself, debugging by mysel
 **07/15/2026** 
 
 Finished section 1.4 on `Extending our Lexer Set and Tokens`. It was a good continuation from section 1.3 and I wrote almost all of the code by myself without refering to the book. 
+
+**07/20/2026**
+
+Finished section 1.5 on `REPL`. Nothing special, it was a very short section. Created a lesson to learn a new style for loops, scanners and io.Reader and io.Writer.

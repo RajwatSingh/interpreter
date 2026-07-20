@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 12 · Scanner &amp; the classic for</title>
+<style>
+  :root {
+    --ink: #2b2b28; --paper: #fdfcf8; --faint: #6b6a63; --rule: #e3e0d6;
+    --accent: #7c3f2e; --code-bg: #f4f1e8; --good: #2f6b40; --bad: #9a3b2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.6; max-width: 720px; margin: 0 auto;
+    padding: 3rem 1.5rem 5rem; font-size: 18px;
+  }
+  header { margin-bottom: 2.5rem; }
+  .kicker {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 0.6rem;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.4rem; font-weight: 600; }
+  .sub { color: var(--faint); font-style: italic; margin-top: 0; }
+  .prev { font-size: 0.82rem; color: var(--faint); margin-top: 0.4rem; }
+  h2 {
+    font-size: 1.25rem; margin: 2.6rem 0 0.6rem; padding-top: 1.4rem;
+    border-top: 1px solid var(--rule); font-weight: 600;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    background: var(--code-bg); padding: 0.1em 0.35em;
+    border-radius: 3px; font-size: 0.86em;
+  }
+  pre {
+    background: var(--code-bg); border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.88rem;
+    border-radius: 0 4px 4px 0; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .anno { color: var(--faint); }
+  .good-c { color: var(--good); }
+  .callout {
+    background: #f9f6ee; border: 1px solid var(--rule); border-radius: 6px;
+    padding: 0.9rem 1.2rem; margin: 1.4rem 0; font-size: 0.94rem;
+  }
+  .callout strong { color: var(--accent); }
+  a { color: var(--accent); }
+  sup a { text-decoration: none; }
+  .quiz {
+    margin: 1.2rem 0 2rem; border: 1px solid var(--rule);
+    border-radius: 8px; padding: 1.2rem 1.4rem; background: #fbf9f3;
+  }
+  .quiz p.q { font-weight: 600; margin-top: 0; }
+  .opt {
+    display: block; width: 100%; text-align: left; background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 5px;
+    padding: 0.6rem 0.9rem; margin: 0.45rem 0; font-family: inherit;
+    font-size: 0.95rem; color: var(--ink); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt:hover { background: #f2eee4; }
+  .opt.correct { border-color: var(--good); background: #eaf3ec; color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: #f7ece9; color: var(--bad); }
+  .fb { font-size: 0.9rem; margin-top: 0.6rem; min-height: 1.2em; }
+  .fb.correct { color: var(--good); }
+  .fb.wrong { color: var(--bad); }
+  footer {
+    margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule);
+    font-size: 0.9rem; color: var(--faint);
+  }
+  .refs { font-size: 0.82rem; }
+  .refs li { margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Go · Lesson 12 · Writing an Interpreter in Go</div>
+  <h1>Reading a line, then tokenising it</h1>
+  <p class="sub"><code>bufio.Scanner</code> for input, and the three-clause <code>for</code> that drains the lexer</p>
+  <p class="prev">This is the REPL — <code>repl.go</code>. It wires the lexer you built (Lessons 1–11) to a live prompt.</p>
+</header>
+
+<p>Two things happen in the REPL's inner workings, and both are new. First, something has to <strong>read a line the user types</strong>. Second, once you have that line, something has to <strong>pull tokens out of it one at a time until they run out</strong>. Go has a stock tool for each:</p>
+
+<pre><code>scanner := bufio.NewScanner(in)   <span class="anno">← the line reader</span>
+...
+for tok := l.NextToken(); tok.Type != token.EOF; tok = l.NextToken() {   <span class="anno">← the token drainer</span></code></pre>
+
+<h2>Part 1 — <code>bufio.Scanner</code></h2>
+<p><code>in</code> is an <code>io.Reader</code> — a stream of bytes (here, the keyboard). Raw bytes aren't convenient; you want <em>lines</em>. <code>bufio.NewScanner</code> wraps the reader and hands you lines on demand:<sup><a href="#r1">[1]</a></sup></p>
+
+<pre><code>scanner := bufio.NewScanner(in)
+
+scanned := scanner.Scan()   <span class="anno">// advance to the next line; returns false at end-of-input</span>
+if !scanned {
+    return                  <span class="anno">// user hit Ctrl-D — stop the REPL</span>
+}
+
+line := scanner.Text()      <span class="anno">// the line just read, as a string (no trailing newline)</span></code></pre>
+
+<p>The pattern is always the same two steps: <strong><code>Scan()</code> to advance, <code>Text()</code> to fetch</strong>. <code>Scan()</code> returns a <code>bool</code> — <code>true</code> if it got something, <code>false</code> when the stream is done — which is exactly what you branch on to know when to quit.</p>
+
+<div class="callout">
+<strong>Why not just read the string directly?</strong> Because a stream doesn't hand you a string — it hands you bytes as they arrive, with no idea where a "line" ends. <code>Scanner</code> buffers those bytes and splits them at newlines for you. By default it splits by line; it can also split by word or rune, but line is what a REPL wants.
+</div>
+
+<h2>Part 2 — the three-clause <code>for</code></h2>
+<p>Go has only one loop keyword, <code>for</code>, but it wears several outfits. This is its <strong>classic C-style</strong> outfit, with three parts separated by semicolons:<sup><a href="#r2">[2]</a></sup></p>
+
+<pre><code>for  tok := l.NextToken() ;  tok.Type != token.EOF ;  tok = l.NextToken()  {
+     └────────┬──────────┘   └──────────┬─────────┘   └────────┬────────┘
+          init                     condition                  post
+       (runs once,               (tested before             (runs after each
+        before the loop)          every iteration)            iteration)</code></pre>
+
+<p>Trace one full pass, in order:</p>
+<ol style="font-size:0.96rem;">
+  <li><strong>init</strong> — <code>tok := l.NextToken()</code> runs <em>once</em>. Grab the first token, declare <code>tok</code>.</li>
+  <li><strong>condition</strong> — <code>tok.Type != token.EOF</code>. Is this token <em>not</em> the end marker? If true, run the body. If false, the loop is over.</li>
+  <li><strong>body</strong> — <code>{ ... }</code> prints the token.</li>
+  <li><strong>post</strong> — <code>tok = l.NextToken()</code>. Grab the <em>next</em> token (note <code>=</code>, not <code>:=</code> — <code>tok</code> already exists, we're reassigning).</li>
+  <li>Back to step 2 with the new <code>tok</code>. Repeat.</li>
+</ol>
+
+<p>So it reads: "start with the first token; while it isn't EOF, print it and fetch the next." When the lexer finally returns an <code>EOF</code> token, the condition goes false and the loop exits — you've drained every token from the line.</p>
+
+<div class="callout">
+<strong>Where <code>token.EOF</code> comes from:</strong> it's the constant you defined in <code>token.go</code> (the token package). <code>token</code> is the <em>package name</em>, <code>EOF</code> is the constant — hence <code>token.EOF</code>, not <code>tok.EOF</code>. Writing <code>tok.EOF</code> would be a mistake: <code>tok</code> is a <code>Token</code> struct with fields <code>Type</code> and <code>Literal</code>, and it has no <code>EOF</code> field. The compiler would reject it.
+</div>
+
+<h2>Why declare <code>tok</code> in the header at all?</h2>
+<p>Same reason as the <code>if</code> initializer from <a href="0011-if-initializer.html">Lesson 11</a>: scope. <code>tok</code> exists only inside the loop. It's a throwaway that carries one token from <code>NextToken()</code> into the body and out again — no reason to let it linger in the enclosing function.</p>
+
+<pre><code>for tok := l.NextToken(); tok.Type != token.EOF; tok = l.NextToken() {
+    fmt.Fprintf(out, "%+v\n", tok)   <span class="good-c">// tok visible here</span>
+}
+<span class="anno">// tok does NOT exist here</span></code></pre>
+
+<p>The <code>%+v</code> verb prints the struct with its field names — <code>{Type:LET Literal:let}</code> — which is exactly what you want while debugging a lexer.</p>
+
+<h2>The two nested together</h2>
+<p>In the real REPL, the line reader is the <em>outer</em> loop and the token drainer is the <em>inner</em> one:</p>
+
+<pre><code>for {                                    <span class="anno">// outer: one pass per line typed</span>
+    fmt.Fprintf(out, PROMPT)
+    if !scanner.Scan() { return }        <span class="anno">// no more input → done</span>
+    line := scanner.Text()
+    l := lexer.New(line)                 <span class="anno">// fresh lexer for this line</span>
+
+    for tok := l.NextToken(); tok.Type != token.EOF; tok = l.NextToken() {
+        fmt.Fprintf(out, "%+v\n", tok)   <span class="anno">// inner: drain this line's tokens</span>
+    }
+}</code></pre>
+
+<p>The outer <code>for {}</code> — with <strong>no clauses at all</strong> — is <code>for</code>'s third outfit: an infinite loop. It only ends via the <code>return</code> inside. So: loop forever, read a line, spin up a lexer, print all its tokens, repeat.</p>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q1. What does <code>scanner.Scan()</code> return?</p>
+  <button class="opt">A bool — true if it read a line, false at end</button>
+  <button class="opt">The line of text itself</button>
+  <button class="opt">The number of bytes read</button>
+  <button class="opt">The next token from the lexer</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q2. In the three-clause <code>for</code>, how often does the init clause run?</p>
+  <button class="opt">Once, before the loop starts</button>
+  <button class="opt">Once per iteration, before the body</button>
+  <button class="opt">Once per iteration, after the body</button>
+  <button class="opt">Every time the condition is false</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q3. Why is it <code>token.EOF</code> and not <code>tok.EOF</code>?</p>
+  <button class="opt"><code>token</code> is the package; <code>EOF</code> is its constant</button>
+  <button class="opt"><code>tok</code> is a typo for <code>token</code></button>
+  <button class="opt">Both work; it's a style choice</button>
+  <button class="opt"><code>tok.EOF</code> reads a field on the struct</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q4. The post clause uses <code>=</code> not <code>:=</code>. Why?</p>
+  <button class="opt"><code>tok</code> already exists; we reassign it</button>
+  <button class="opt">It declares a second <code>tok</code></button>
+  <button class="opt"><code>:=</code> isn't allowed in a for header</button>
+  <button class="opt">They mean the same thing here</button>
+  <div class="fb"></div>
+</div>
+
+<h2>The win</h2>
+<p>You can now read the whole REPL loop. <code>bufio.Scanner</code> turns a byte stream into lines with the <code>Scan()</code>/<code>Text()</code> two-step. The three-clause <code>for</code> — <em>init; condition; post</em> — is the idiomatic way to run something to exhaustion, and here it drains your lexer one <code>NextToken()</code> at a time until it hits <code>token.EOF</code>. Nested inside a clauseless <code>for {}</code>, that's a working read-eval-print loop. You've connected everything from Lessons 1–11 into a program you can actually type at.</p>
+
+<footer>
+  <p><strong>Read next (primary source):</strong> the <a href="https://pkg.go.dev/bufio#Scanner" target="_blank"><code>bufio.Scanner</code></a> package docs (see the <code>Scan</code>/<code>Text</code> example), and the Tour of Go <a href="https://go.dev/tour/flowcontrol/1" target="_blank">For</a> and <a href="https://go.dev/tour/flowcontrol/2" target="_blank">For continued</a> pages, which walk through all of <code>for</code>'s outfits including the infinite <code>for {}</code>.</p>
+  <p><strong>Ask me anything.</strong> This closes out the lexer half of the book — the next chapter is the parser and its <code>ast</code> package. When you start it, <code>type Node interface { ... }</code> and Go's interfaces are the big new concept. Paste it when you get there.</p>
+  <ul class="refs">
+    <li id="r1">[1] <code>bufio.NewScanner</code> wraps an <code>io.Reader</code>; <code>Scan()</code> advances to the next token (a line by default) and returns false at end-of-input, and <code>Text()</code> returns the text of the current token. <a href="https://pkg.go.dev/bufio#Scanner" target="_blank">Go docs, bufio.Scanner</a>.</li>
+    <li id="r2">[2] The three-clause <code>for</code> runs its init statement once, tests the condition before each iteration, and runs the post statement after each. <a href="https://go.dev/ref/spec#For_statements" target="_blank">Go Language Specification, For statements</a>.</li>
+  </ul>
+</footer>
+
+<script>
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = parseInt(quiz.getAttribute('data-answer'), 10);
+    var opts = quiz.querySelectorAll('.opt');
+    var fb = quiz.querySelector('.fb');
+    opts.forEach(function (opt, i) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.disabled = true; });
+        if (i === answer) {
+          opt.classList.add('correct');
+          fb.textContent = 'Correct.';
+          fb.className = 'fb correct';
+        } else {
+          opt.classList.add('wrong');
+          opts[answer].classList.add('correct');
+          fb.textContent = 'Not quite — the right answer is highlighted.';
+          fb.className = 'fb wrong';
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>
