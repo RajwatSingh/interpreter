@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 13 · Interfaces &amp; the ast nodes</title>
+<style>
+  :root {
+    --ink: #2b2b28; --paper: #fdfcf8; --faint: #6b6a63; --rule: #e3e0d6;
+    --accent: #7c3f2e; --code-bg: #f4f1e8; --good: #2f6b40; --bad: #9a3b2f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.6; max-width: 720px; margin: 0 auto;
+    padding: 3rem 1.5rem 5rem; font-size: 18px;
+  }
+  header { margin-bottom: 2.5rem; }
+  .kicker {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 0.6rem;
+  }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 0.4rem; font-weight: 600; }
+  .sub { color: var(--faint); font-style: italic; margin-top: 0; }
+  .prev { font-size: 0.82rem; color: var(--faint); margin-top: 0.4rem; }
+  h2 {
+    font-size: 1.25rem; margin: 2.6rem 0 0.6rem; padding-top: 1.4rem;
+    border-top: 1px solid var(--rule); font-weight: 600;
+  }
+  code {
+    font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+    background: var(--code-bg); padding: 0.1em 0.35em;
+    border-radius: 3px; font-size: 0.86em;
+  }
+  pre {
+    background: var(--code-bg); border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.88rem;
+    border-radius: 0 4px 4px 0; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .anno { color: var(--faint); }
+  .good-c { color: var(--good); }
+  .bad-c { color: var(--bad); }
+  table {
+    border-collapse: collapse; width: 100%; margin: 1.4rem 0; font-size: 0.94rem;
+  }
+  td {
+    border: 1px solid var(--rule); padding: 0.6rem 0.9rem; vertical-align: top;
+  }
+  .callout {
+    background: #f9f6ee; border: 1px solid var(--rule); border-radius: 6px;
+    padding: 0.9rem 1.2rem; margin: 1.4rem 0; font-size: 0.94rem;
+  }
+  .callout strong { color: var(--accent); }
+  a { color: var(--accent); }
+  sup a { text-decoration: none; }
+  .quiz {
+    margin: 1.2rem 0 2rem; border: 1px solid var(--rule);
+    border-radius: 8px; padding: 1.2rem 1.4rem; background: #fbf9f3;
+  }
+  .quiz p.q { font-weight: 600; margin-top: 0; }
+  .opt {
+    display: block; width: 100%; text-align: left; background: var(--paper);
+    border: 1px solid var(--rule); border-radius: 5px;
+    padding: 0.6rem 0.9rem; margin: 0.45rem 0; font-family: inherit;
+    font-size: 0.95rem; color: var(--ink); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .opt:hover { background: #f2eee4; }
+  .opt.correct { border-color: var(--good); background: #eaf3ec; color: var(--good); }
+  .opt.wrong { border-color: var(--bad); background: #f7ece9; color: var(--bad); }
+  .fb { font-size: 0.9rem; margin-top: 0.6rem; min-height: 1.2em; }
+  .fb.correct { color: var(--good); }
+  .fb.wrong { color: var(--bad); }
+  footer {
+    margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--rule);
+    font-size: 0.9rem; color: var(--faint);
+  }
+  .refs { font-size: 0.82rem; }
+  .refs li { margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Go · Lesson 13 · Writing an Interpreter in Go</div>
+  <h1>Interfaces, or how one slice holds many kinds of thing</h1>
+  <p class="sub"><code>type Node interface { TokenLiteral() string }</code> — contracts instead of classes</p>
+  <p class="prev">This is the <code>ast</code> package — the first file of Chapter 2. Builds on structs (Lesson 2), defined types (Lesson 3), and methods (Lesson 4).</p>
+</header>
+
+<p>A parser produces a <strong>tree</strong>, and a tree has many kinds of node: <code>let</code> statements, <code>return</code> statements, integers, identifiers, <code>if</code> expressions. They are all different structs with different fields. Yet the parser wants to keep them in one slice and the evaluator wants to walk them with one function. What type could that slice possibly have?</p>
+
+<p>Go's answer is the <strong>interface</strong>:</p>
+
+<pre><code>type Node interface {
+     └─┬┘ └───┬───┘
+       │      └── the keyword: "a list of methods follows"
+       └───────── the name of the contract
+
+    TokenLiteral() string   <span class="anno">← the one method any Node must have</span>
+}</code></pre>
+
+<h2>1 · An interface is a list of methods, not a list of fields</h2>
+<p>A <code>struct</code> says <em>what a value contains</em>. An <code>interface</code> says <em>what a value can do</em>.<sup><a href="#r1">[1]</a></sup> It holds no data of its own — only method signatures (name, parameters, return type) with no bodies:</p>
+
+<pre><code>type Node interface {
+    TokenLiteral() string        <span class="anno">// no body, no braces — just the signature</span>
+}</code></pre>
+
+<p>Read it as a <strong>contract</strong>: "anything calling itself a <code>Node</code> must offer a method <code>TokenLiteral()</code> that returns a <code>string</code>." Nothing more. It doesn't say what fields you have or how you compute that string.</p>
+
+<h2>2 · Nobody declares that they implement it</h2>
+<p>This is the part that surprises people coming from Java or C#. There is no <code>implements</code> keyword. A type satisfies an interface <strong>automatically</strong>, the moment it happens to have the right methods.<sup><a href="#r2">[2]</a></sup></p>
+
+<pre><code>type LetStatement struct {                       <span class="anno">// a plain struct...</span>
+    Token token.Token
+    Name  *Identifier
+    Value Expression
+}
+
+func (ls *LetStatement) TokenLiteral() string {  <span class="anno">// ...that happens to have this method</span>
+    return ls.Token.Literal
+}</code></pre>
+
+<p>That's it. <code>*LetStatement</code> is now a <code>Node</code>. The file never mentions <code>Node</code>, and the two could even live in different packages. The compiler checks the match at the moment you try to <em>use</em> one as the other.</p>
+
+<div class="callout">
+<strong>Why implicit?</strong> Because it lets you write an interface <em>after</em> the types exist — even for types you don't own. You can define <code>type Stringer interface { String() string }</code> today and every type in the standard library that already has a <code>String()</code> method silently satisfies it. Contracts get discovered, not declared up front.
+</div>
+
+<h2>3 · What that buys you: one type, many concretes</h2>
+<p>Now an interface name can be used anywhere a type can — as a variable, a field, a parameter, a slice element:</p>
+
+<pre><code>type Program struct {
+    Statements []Statement       <span class="anno">// a slice of "anything that is a Statement"</span>
+}</code></pre>
+
+<p>Each slot in that slice holds a <em>different</em> concrete struct — a <code>*LetStatement</code> here, a <code>*ReturnStatement</code> there — but the slice has one static type. And you can call the contract's methods on any element without knowing or caring which it is:</p>
+
+<pre><code>for _, stmt := range program.Statements {
+    fmt.Println(stmt.TokenLiteral())   <span class="good-c">// works for every kind of statement</span>
+}</code></pre>
+
+<p>Under the hood, an interface value is a pair: <strong>the concrete type</strong> it currently holds, and <strong>the value</strong> itself.<sup><a href="#r1">[1]</a></sup> When you call <code>stmt.TokenLiteral()</code>, Go looks at the type half of the pair and dispatches to that type's method.</p>
+
+<h2>4 · Interfaces embed other interfaces</h2>
+<p>The book's <code>ast</code> package defines three interfaces, and two of them are built out of the first:</p>
+
+<pre><code>type Node interface {
+    TokenLiteral() string
+}
+
+type Statement interface {
+    Node                  <span class="anno">← embedded: pulls in TokenLiteral() string</span>
+    statementNode()
+}
+
+type Expression interface {
+    Node                  <span class="anno">← same</span>
+    expressionNode()
+}</code></pre>
+
+<p>Writing <code>Node</code> on a line by itself inside another interface <strong>embeds</strong> it: <code>Statement</code> now requires <em>everything <code>Node</code> requires</em>, plus <code>statementNode()</code>.<sup><a href="#r3">[3]</a></sup> It's copy-paste without the copy-paste. So every <code>Statement</code> is automatically also usable as a <code>Node</code> — which is why <code>Program.Statements</code> can be walked by code that only knows about <code>Node</code>.</p>
+
+<h2>5 · The strange empty methods</h2>
+<p><code>statementNode()</code> takes nothing, returns nothing, and its implementations do nothing:</p>
+
+<pre><code>func (ls *LetStatement) statementNode() {}</code></pre>
+
+<p>It looks pointless. It isn't — it's a <strong>marker</strong>. Remember that satisfaction is implicit: without it, <code>Statement</code> and <code>Expression</code> would have identical method sets (just <code>TokenLiteral()</code>), so every statement would silently count as an expression and vice versa. The compiler would happily let you put a <code>*LetStatement</code> where an <code>Expression</code> belongs.</p>
+
+<p>The empty method breaks the tie. Only types that opt in by writing <code>statementNode()</code> count as statements. Note the <strong>lowercase name</strong> — that makes it unexported (Lesson 8), so only the <code>ast</code> package can implement these interfaces at all.</p>
+
+<h2>6 · The pointer-receiver trap</h2>
+<p>Look carefully at which type satisfies the interface:</p>
+
+<pre><code>func (ls *LetStatement) TokenLiteral() string { ... }   <span class="anno">// receiver is *LetStatement</span></code></pre>
+
+<p>Because the receiver has a <code>*</code>, the method belongs to <strong><code>*LetStatement</code></strong>, not to <code>LetStatement</code>. So:</p>
+
+<table>
+  <tr>
+    <td><code>var n Node = &amp;LetStatement{}</code></td>
+    <td class="good-c">✅ compiles — <code>*LetStatement</code> has the method</td>
+  </tr>
+  <tr>
+    <td><code>var n Node = LetStatement{}</code></td>
+    <td class="bad-c">❌ <em>does not implement Node</em> — the value type doesn't have it</td>
+  </tr>
+</table>
+
+<p>This is why the parser builds nodes with <code>&amp;ast.LetStatement{...}</code> everywhere. If you ever see <code>X does not implement Y (method Z has pointer receiver)</code>, this is the whole bug: add the <code>&amp;</code>.</p>
+
+<h2>7 · Getting the concrete type back out</h2>
+<p>An interface hides the specific type — but tests need it back. Say you want to check the <code>Name</code> field, which only <code>*LetStatement</code> has. A <strong>type assertion</strong> unwraps it:</p>
+
+<pre><code>stmt, ok := s.(*ast.LetStatement)
+└─┬─┘  └┬┘   └┬┘  └──────┬──────┘
+  │     │     │          └── the concrete type you're hoping for
+  │     │     └───────────── the interface value
+  │     └─────────────────── true if the guess was right
+  └───────────────────────── the unwrapped *ast.LetStatement</code></pre>
+
+<pre><code>if !ok {
+    t.Errorf("s not *ast.LetStatement. got=%T", s)
+    return false
+}
+stmt.Name.Value   <span class="anno">// now legal — we're back to the concrete struct</span></code></pre>
+
+<p>Same comma-ok shape as the map lookup from <a href="0010-maps.html">Lesson 10</a>. Use the two-value form: the one-value form <code>s.(*ast.LetStatement)</code> panics on a wrong guess. (<code>%T</code> in the error prints the concrete type held by the interface — perfect for this message.)</p>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q1. What does an interface declaration contain?</p>
+  <button class="opt">Method signatures with no bodies</button>
+  <button class="opt">Fields, like a struct</button>
+  <button class="opt">Method bodies with implementations</button>
+  <button class="opt">A list of types that implement it</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q2. How does <code>*LetStatement</code> become a <code>Node</code>?</p>
+  <button class="opt">By having the methods <code>Node</code> requires</button>
+  <button class="opt">By writing <code>implements Node</code></button>
+  <button class="opt">By embedding <code>Node</code> in the struct</button>
+  <button class="opt">By being registered with the ast package</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q3. Why does <code>Statement</code> have the empty method <code>statementNode()</code>?</p>
+  <button class="opt">To distinguish it from <code>Expression</code></button>
+  <button class="opt">Because Go requires two methods minimum</button>
+  <button class="opt">It runs setup when a statement is built</button>
+  <button class="opt">To make the struct larger in memory</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q4. <code>TokenLiteral()</code> has receiver <code>(ls *LetStatement)</code>. Which satisfies <code>Node</code>?</p>
+  <button class="opt"><code>*LetStatement</code> only</button>
+  <button class="opt"><code>LetStatement</code> only</button>
+  <button class="opt">Both equally</button>
+  <button class="opt">Neither, until you declare it</button>
+  <div class="fb"></div>
+</div>
+
+<div class="quiz" data-answer="0">
+  <p class="q">Q5. What does <code>stmt, ok := s.(*ast.LetStatement)</code> do?</p>
+  <button class="opt">Asserts the interface holds that concrete type</button>
+  <button class="opt">Converts any node into a LetStatement</button>
+  <button class="opt">Declares a new interface</button>
+  <button class="opt">Calls the LetStatement constructor</button>
+  <div class="fb"></div>
+</div>
+
+<h2>The win</h2>
+<p>You can now read the whole <code>ast</code> package. An interface is a <strong>contract of methods</strong>; any type with those methods satisfies it silently, so <code>[]Statement</code> can hold a dozen unrelated structs and still be walked by one loop. Embedding (<code>Node</code> inside <code>Statement</code>) composes contracts, empty marker methods keep two look-alike contracts apart, pointer receivers mean the <code>&amp;</code> matters, and a type assertion gets you back to the concrete struct when you need its fields. That's the entire type-system foundation of the parser you're about to write — every node in the tree is one of these three interfaces wearing a struct.</p>
+
+<footer>
+  <p><strong>Read next (primary source):</strong> the Tour of Go run from <a href="https://go.dev/tour/methods/9" target="_blank">Interfaces</a> through <a href="https://go.dev/tour/methods/15" target="_blank">Type assertions</a> — six short runnable pages covering implicit satisfaction, interface values, and assertions. Then <a href="https://go.dev/doc/effective_go#interfaces" target="_blank">Effective Go on interfaces</a> for the idiom.</p>
+  <p><strong>Ask me anything.</strong> Natural next snippets from Chapter 2: <code>func (p *Parser) parseLetStatement() *ast.LetStatement</code> (constructors returning pointers), the <code>prefixParseFn</code>/<code>infixParseFn</code> <strong>function types stored in maps</strong>, or <code>iota</code> when the precedence constants show up. Paste whatever you hit.</p>
+  <ul class="refs">
+    <li id="r1">[1] An interface type is a set of method signatures; an interface value holds a (value, concrete type) pair. <a href="https://go.dev/tour/methods/9" target="_blank">Tour of Go, Interfaces</a>.</li>
+    <li id="r2">[2] A type implements an interface simply by implementing its methods — there is no "implements" declaration. <a href="https://go.dev/tour/methods/10" target="_blank">Tour of Go, Interfaces are implemented implicitly</a>.</li>
+    <li id="r3">[3] An interface may embed another interface, adding all of its methods to its own method set. <a href="https://go.dev/ref/spec#Interface_types" target="_blank">Go Language Specification, Interface types</a>.</li>
+  </ul>
+</footer>
+
+<script>
+  document.querySelectorAll('.quiz').forEach(function (quiz) {
+    var answer = parseInt(quiz.getAttribute('data-answer'), 10);
+    var opts = quiz.querySelectorAll('.opt');
+    var fb = quiz.querySelector('.fb');
+    opts.forEach(function (opt, i) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.disabled = true; });
+        if (i === answer) {
+          opt.classList.add('correct');
+          fb.textContent = 'Correct.';
+          fb.className = 'fb correct';
+        } else {
+          opt.classList.add('wrong');
+          opts[answer].classList.add('correct');
+          fb.textContent = 'Not quite — the right answer is highlighted.';
+          fb.className = 'fb wrong';
+        }
+      });
+    });
+  });
+</script>
+</body>
+</html>

@@ -25,3 +25,7 @@ Finished section 1.4 on `Extending our Lexer Set and Tokens`. It was a good cont
 **07/20/2026**
 
 Finished section 1.5 on `REPL`. Nothing special, it was a very short section. Created a lesson to learn a new style for loops, scanners and io.Reader and io.Writer.
+
+**07/21/2026**
+
+Finished section 2.1, 2.2, 2.3 and working on 2.4. Finally started parsers. They are interesting but a bit confusing. Expressions and Statements were cool to differentiate. The first three sections were short and just described what we will be doing and what parsers are. 2.4 is long and involves undeerstanding and writing code. Therefore, I am spendign more time in that section. 
