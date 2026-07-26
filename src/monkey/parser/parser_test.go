@@ -1,0 +1,66 @@
+package parser
+
+import (
+	"testing"
+	"monkey/ast"
+	"monkey/lexer"
+)
+
+func TestLetStatements(t *testing.T) {
+	input := `
+	let x = 5;
+	let y = 10;
+	let foobar = 838383;
+	`
+
+	l := lexer.New(input)
+	p := New(l)
+
+	program := p.ParseProgram()
+	if program == nil {
+		t.Fatal("ParseProgram() returned nil")
+	}
+	if len(program.Statements) != 3 {
+		t.Fatalf("program.Statements does not contain 3 statements. Instead it has %d statements", len(program.Statements))
+	}
+
+	tests := []struct {
+		expectedIdentifier string
+	}{
+		{"x"},
+		{"y"},
+		{"foobar"},
+	}
+
+	for  i, tt := range tests {
+		stmt := program.Statements[i]
+
+		if !testLetStatement(t, stmt, tt.expectedIdentifier) {
+			return 
+		}
+	}
+}
+
+func testLetStatement(t *testing.T, s ast.Statement, name string) bool {
+	if s.TokenLiteral() != "let" {
+		t.Errorf("s.TokenLiteral not 'let', go %q instead.", s.TokenLiteral())
+		return false
+	}
+
+	stmt, ok := s.(*ast.LetStatement)
+
+	if !ok {
+		t.Errorf("s not *ast.LetStatemnt. Got %T instead",  s)
+		return false
+	}
+
+	if stmt.Name.Value != name {
+		t.Errorf("stmt.Name.Value not %s, instead got %s", name, stmt.Name.Value)
+		return false
+	}
+
+	if stmt.Name.TokenLiteral() != name {
+		t.Errorf("stmt.Name.TokenLiteral() not %s, got %s", name, stmt.Name.TokenLiteral())
+		return false
+	}
+}
