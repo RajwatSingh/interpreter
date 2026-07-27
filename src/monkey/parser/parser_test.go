@@ -1,9 +1,10 @@
 package parser
 
 import (
-	"testing"
+	"fmt"
 	"monkey/ast"
 	"monkey/lexer"
+	"testing"
 )
 
 func TestLetStatements(t *testing.T) {
@@ -17,6 +18,8 @@ func TestLetStatements(t *testing.T) {
 	p := New(l)
 
 	program := p.ParseProgram()
+	checkParseErrors(t, p)
+
 	if program == nil {
 		t.Fatal("ParseProgram() returned nil")
 	}
@@ -65,4 +68,15 @@ func testLetStatement(t *testing.T, s ast.Statement, name string) bool {
 	}
 
 	return true
+}
+
+func checkParseErrors(t *testing.T, p *Parser) {
+	if len(p.errors) == 0 {
+		return 
+	}
+
+	fmt.Printf("parser has %d errors", len(p.errors))
+	for _, e := range p.errors {
+		t.Errorf("parser error: %q", e)
+	}
 }
