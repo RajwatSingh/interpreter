@@ -28,6 +28,11 @@ type LetStatement struct {
 	Value string
 }
 
+type ReturnStatement struct {
+	Token token.Token
+	Exp Expression
+}
+
 type Identifier struct {
 	Token token.Token
 	Value string
@@ -46,3 +51,6 @@ func (ls *LetStatement) TokenLiteral() string {return ls.Token.Literal}
 
 func (ident *Identifier) expressionNode() {}
 func (ident *Identifier) TokenLiteral() string {return ident.Token.Literal}
+
+func (rs *ReturnStatement) statementNode(){}
+func (rs *ReturnStatement) TokenLiteral() string {return rs.Token.Literal}
