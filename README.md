@@ -29,3 +29,15 @@ Finished section 1.5 on `REPL`. Nothing special, it was a very short section. Cr
 **07/21/2026**
 
 Finished section 2.1, 2.2, 2.3 and working on 2.4. Finally started parsers. They are interesting but a bit confusing. Expressions and Statements were cool to differentiate. The first three sections were short and just described what we will be doing and what parsers are. 2.4 is long and involves undeerstanding and writing code. Therefore, I am spendign more time in that section. 
+
+**07/24/2026**
+Working on 2.4
+
+**07/27/2026**
+Continued my work on 2.4
+
+**07/31/2026**
+Started working on 2.5. Learning about Pratt Parser
+
+**08/08/2026**
+Wrote some tests for the parser
